@@ -23,6 +23,7 @@ import imgBaby from '../assets/nalangu_powder_transparent_v2.webp';
 import imgPoojas from '../assets/pooja_oil_transparent_v2.webp';
 import imgBeverages from '../assets/beverage_transparent.webp';
 import imgAll from '../assets/show-all.webp';
+import imgAllMobile from '../assets/show-all-mobile.jpg';
 import './Shop.css';
 
 const getCategoryBullets = (catKey, language) => {
@@ -478,10 +479,18 @@ export default function Shop() {
         </div>
       ) : (
         /* ── All Products Hero Banner ── */
-              /* ── All Products Hero Banner ── */
         <section className="shx-hero">
           <div className="shx-card">
-            <img src={heroBgImg} alt={heroTitleText} className="shx-bg" />
+            <picture className="shx-bg-picture">
+              <source media="(max-width: 767px)" srcSet={imgAllMobile} />
+              <img
+                src={heroBgImg}
+                alt={heroTitleText}
+                className="shx-bg"
+                decoding="async"
+                fetchPriority="high"
+              />
+            </picture>
             <div className="shx-overlay" aria-hidden="true" />
 
             <div className="shx-content">
@@ -497,7 +506,14 @@ export default function Shop() {
               <button
                 type="button"
                 className="shx-btn"
-                onClick={() => document.querySelector('.shop-body')?.scrollIntoView({ behavior: 'smooth' })}
+                onClick={() => {
+                  const shopBody = document.querySelector('.shop-body');
+                  if (shopBody) {
+                    const offset = window.innerWidth <= 768 ? 72 : 96;
+                    const topPos = shopBody.getBoundingClientRect().top + window.scrollY - offset;
+                    window.scrollTo({ top: topPos, behavior: 'smooth' });
+                  }
+                }}
               >
                 {language === 'ta' ? 'இப்போதே வாங்குங்கள்' : 'Shop Now'}
                 <span className="shx-btn-arrow"><ArrowRight size={16} /></span>

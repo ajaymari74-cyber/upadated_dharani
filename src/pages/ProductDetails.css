@@ -4639,6 +4639,17 @@
 /* ==========================================================================
    PRODUCT DETAILS IMAGE STAGE FIX (Zero Cropping, Zero Extra Whitespace, All Screens)
    ========================================================================== */
+@keyframes pdSlideReveal {
+  from {
+    opacity: 0.35;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .pd-pro-main-image-container.pd-nike-main-view {
   --pd-stage-max-h: 580px;
   width: 100% !important;
@@ -4646,7 +4657,7 @@
   min-height: 0 !important;
   max-height: none !important;
   aspect-ratio: auto !important;
-  padding: 0 !important;
+  padding: 12px !important;
   margin: 0 auto !important;
   background: #ffffff !important;
   border: 1px solid rgba(23, 61, 43, 0.1) !important;
@@ -4656,6 +4667,7 @@
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
+  touch-action: pan-y !important;
 }
 
 .pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio {
@@ -4666,17 +4678,25 @@
 .pd-pro-main-image-container.pd-nike-main-view .pd-pro-image-track {
   position: relative !important;
   width: 100% !important;
-  height: auto !important;
+  height: 100% !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
-  display: block !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 .pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio .pd-pro-image-track,
-.pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio .pd-pro-main-image-wrapper.active,
-.pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio .pd-pro-main-image {
+.pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio .pd-pro-main-image-wrapper.active {
   height: 100% !important;
-  max-height: none !important;
+  max-height: 100% !important;
+}
+
+.pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio .pd-pro-main-image {
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
 }
 
 .pd-pro-main-image-container.pd-nike-main-view .pd-pro-main-image-wrapper {
@@ -4684,7 +4704,7 @@
   inset: auto !important;
   padding: 0 !important;
   width: 100% !important;
-  height: auto !important;
+  height: 100% !important;
   display: none !important;
   opacity: 0 !important;
   visibility: hidden !important;
@@ -4696,19 +4716,27 @@
   justify-content: center !important;
   opacity: 1 !important;
   visibility: visible !important;
+  animation: pdSlideReveal 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .pd-pro-main-image-container.pd-nike-main-view .pd-pro-main-image {
-  width: 100% !important;
+  width: auto !important;
   height: auto !important;
   max-width: 100% !important;
-  max-height: 720px !important;
+  max-height: 540px !important;
   object-fit: contain !important;
   object-position: center center !important;
   transform: none !important;
   mix-blend-mode: normal !important;
   display: block !important;
   margin: 0 auto !important;
+}
+
+.pd-pro-main-image-container.pd-nike-main-view .pd-pro-main-image.is-placeholder {
+  max-width: 160px !important;
+  max-height: 160px !important;
+  opacity: 0.72 !important;
+  padding: 24px 0 !important;
 }
 
 .pd-pro-main-image-container.pd-nike-main-view .pd-pro-main-image-wrapper.active model-viewer {
@@ -4941,16 +4969,16 @@
     width: 100% !important;
   }
 
-  /* 1. Product Image Frame first */
+  /* 1. Product Image Frame first - full image visible with zero clipping */
   .pd-pro-main-image-container.pd-nike-main-view,
   .pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio {
     order: 1 !important;
     position: relative !important;
     width: 100% !important;
     aspect-ratio: 1 / 1 !important;
-    min-height: 290px !important;
-    max-height: 390px !important;
-    padding: 16px 16px 34px 16px !important;
+    min-height: 280px !important;
+    max-height: 420px !important;
+    padding: 12px !important;
     border-radius: 18px !important;
     background: #ffffff !important;
     border: 1px solid rgba(23, 61, 43, 0.1) !important;
@@ -4958,9 +4986,41 @@
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
+    touch-action: pan-y !important;
   }
 
-  /* 2. Dot Indicator anchored at the bottom of the product image frame */
+  .pd-pro-main-image-container.pd-nike-main-view .pd-pro-image-track,
+  .pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio .pd-pro-image-track {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .pd-pro-main-image-container.pd-nike-main-view .pd-pro-main-image-wrapper.active,
+  .pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio .pd-pro-main-image-wrapper.active {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .pd-pro-main-image-container.pd-nike-main-view .pd-pro-main-image,
+  .pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio .pd-pro-main-image {
+    width: auto !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+    margin: 0 auto !important;
+  }
+
+  /* 2. Dot Indicator cleanly below the product image frame (never overlapping image) */
   .pd-mobile-dots {
     order: 2 !important;
     position: relative !important;
@@ -4970,7 +5030,7 @@
     justify-content: center !important;
     gap: 7px !important;
     width: fit-content !important;
-    margin: -28px auto 2px auto !important;
+    margin: 2px auto 0 auto !important;
     padding: 5px 10px !important;
     border-radius: 999px !important;
     background: rgba(255, 255, 255, 0.92) !important;

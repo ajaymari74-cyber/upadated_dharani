@@ -23,8 +23,7 @@ import { resolveMediaUrl } from '../services/api';
 import {
   formatProductPackSize,
   formatProductDisplayName,
-  formatCurrency,
-  getProductFallbackImage
+  formatCurrency
 } from '../utils/productFormatters';
 import { getProductIngredients, getProductDirections } from '../data/productCatalogData';
 import { getVerifiedReviewData } from '../utils/productReviews';
@@ -42,7 +41,7 @@ const parsePriceNumber = (value) => {
 const getImage = (product) => {
   const raw = typeof product.image === 'string' ? product.image.split(',')[0].trim() : '';
   if (raw) return resolveMediaUrl(raw);
-  return getProductFallbackImage(product.raw_name || product.name, product.id) || '/logo.png';
+  return '/dharani_logo_leaf.webp';
 };
 
 const shortText = (text, max = 140) => {

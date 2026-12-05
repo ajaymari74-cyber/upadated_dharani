@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { X, ArrowLeftRight } from 'lucide-react';
 import { useCompare, MAX_COMPARE_ITEMS } from '../context/CompareContext';
 import { resolveMediaUrl } from '../services/api';
-import { formatProductDisplayName, getProductFallbackImage } from '../utils/productFormatters';
+import { formatProductDisplayName } from '../utils/productFormatters';
 import './CompateTray.css';
 
 const HIDDEN_ROUTES = ['/compare', '/cart', '/checkout'];
@@ -10,7 +10,7 @@ const HIDDEN_ROUTES = ['/compare', '/cart', '/checkout'];
 const getThumb = (product) => {
   const raw = typeof product.image === 'string' ? product.image.split(',')[0].trim() : '';
   if (raw) return resolveMediaUrl(raw);
-  return getProductFallbackImage(product.raw_name || product.name, product.id) || '/logo.png';
+  return '/dharani_logo_leaf.webp';
 };
 
 export default function CompareTray() {

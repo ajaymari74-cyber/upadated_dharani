@@ -10,7 +10,7 @@ import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
 import { useLanguage, getCategoryDisplayName, getBrandDisplayName } from '../context/LanguageContext';
 import { API_BASE_URL, resolveMediaUrl } from '../services/api';
-import { formatProductPackSize, formatVariationLabel, formatProductDisplayName, formatCurrency, getProductFallbackImage } from '../utils/productFormatters';
+import { formatProductPackSize, formatVariationLabel, formatProductDisplayName, formatCurrency } from '../utils/productFormatters';
 import { getDefaultVariation } from '../data/productVariationsData';
 import { getProductDescription, getProductIngredients, getProductDirections } from '../data/productCatalogData';
 import SeoHead from '../components/SeoHead';
@@ -265,6 +265,7 @@ export default function ProductDetails() {
 
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
   const [mediaRatios, setMediaRatios] = useState({});
+  const [failedMediaSrcs, setFailedMediaSrcs] = useState([]);
 
   useEffect(() => {
     if (thumbRefs.current && thumbRefs.current[currentImgIndex]) {
@@ -374,7 +375,7 @@ export default function ProductDetails() {
               if (p && p.id && isMounted) {
                 const priceNum = parseFloat(p.customer_price || p.price || p.mrp || 0);
                 const mrpNum = parseFloat(p.mrp || p.price || 0);
-                const resolvedImg = resolveMediaUrl(p.image) || getProductFallbackImage(p.name, p.id) || 'https://vedanmart.com/images/Baby/NALANGU%20POWDER%20JAR.jpg';
+                const resolvedImg = p.image ? resolveMediaUrl(p.image) : '';
                 const formattedP = {
                   ...p,
                   name: formatProductDisplayName(p.name),
@@ -415,6 +416,7 @@ export default function ProductDetails() {
     window.scrollTo(0, 0);
     setCurrentImgIndex(0);
     setMediaRatios({});
+    setFailedMediaSrcs([]);
     setQuantity(1);
     setActiveTab('description');
     setCrmGalleryImages([]);
@@ -704,26 +706,33 @@ export default function ProductDetails() {
     );
   }
 
+  const PLACEHOLDER_IMG = '/dharani_logo_leaf.webp';
+
+  const isInvalidProductMedia = (url) => {
+    if (!url || typeof url !== 'string') return true;
+    return url.includes('Vaishnavi.jpeg') || url.endsWith('/logo.png') || failedMediaSrcs.includes(url);
+  };
+
+  const markMediaFailed = (src) => {
+    if (!src || src.includes(PLACEHOLDER_IMG)) return;
+    setFailedMediaSrcs((prev) => (prev.includes(src) ? prev : [...prev, src]));
+  };
+
   const mediaItems = [];
-  const fallbackImg = getProductFallbackImage(product.raw_name || product.name, product.id) || getProductFallbackImage(product.name, product.id);
 
   // 1. Primary product image MUST ALWAYS be first
-  if (product.image && !product.image.includes('Vaishnavi.jpeg') && !product.image.endsWith('/logo.png')) {
-    const rawImages = typeof product.image === 'string' && product.image.includes(',')
+  if (product.image && typeof product.image === 'string') {
+    const rawImages = product.image.includes(',')
       ? product.image.split(',').map(s => s.trim()).filter(Boolean)
       : [product.image];
 
     for (const img of rawImages) {
       if (img.includes('Vaishnavi.jpeg') || img.endsWith('/logo.png')) continue;
       const pSrc = resolveMediaUrl(img);
-      if (pSrc && !mediaItems.some(m => m.src === pSrc)) {
+      if (pSrc && !isInvalidProductMedia(pSrc) && !mediaItems.some(m => m.src === pSrc)) {
         mediaItems.push({ type: 'image', src: pSrc, thumb: pSrc });
       }
     }
-  }
-
-  if (mediaItems.length === 0 && fallbackImg) {
-    mediaItems.push({ type: 'image', src: fallbackImg, thumb: fallbackImg });
   }
 
   // 2. Extra gallery images from CRM come AFTER the primary product image
@@ -731,7 +740,7 @@ export default function ProductDetails() {
     product.extra_images.forEach(img => {
       if (!img || img.includes('Vaishnavi.jpeg') || img.endsWith('/logo.png')) return;
       const src = resolveMediaUrl(img);
-      if (src && !mediaItems.some(m => m.src === src)) {
+      if (src && !isInvalidProductMedia(src) && !mediaItems.some(m => m.src === src)) {
         mediaItems.push({ type: 'image', src, thumb: src });
       }
     });
@@ -741,7 +750,7 @@ export default function ProductDetails() {
       const raw = imgObj.image || imgObj.url;
       if (raw && (raw.includes('Vaishnavi.jpeg') || raw.endsWith('/logo.png'))) return;
       const src = resolveMediaUrl(raw);
-      if (src && !mediaItems.some(m => m.src === src)) {
+      if (src && !isInvalidProductMedia(src) && !mediaItems.some(m => m.src === src)) {
         mediaItems.push({ type: 'image', src, thumb: src });
       }
     });
@@ -752,14 +761,13 @@ export default function ProductDetails() {
     mediaItems.push({
       type: '3d',
       src: resolveMediaUrl(product.model_3d),
-      thumb: mediaItems[0]?.src || fallbackImg || 'https://vedanmart.com/images/Food/WILD%20HONEYJAR(NR).jpg'
+      thumb: mediaItems[0]?.src || PLACEHOLDER_IMG
     });
   }
 
-  // 4. Fallback if no images found
+  // 4. Neutral brand emblem placeholder if no valid API images exist
   if (mediaItems.length === 0) {
-    const safeImg = fallbackImg || 'https://vedanmart.com/images/Food/WILD%20HONEYJAR(NR).jpg';
-    mediaItems.push({ type: 'image', src: safeImg, thumb: safeImg });
+    mediaItems.push({ type: 'image', src: PLACEHOLDER_IMG, thumb: PLACEHOLDER_IMG, isPlaceholder: true });
   }
 
   const calculatedBenefits = (() => {
@@ -808,7 +816,8 @@ export default function ProductDetails() {
     return benefits;
   })();
 
-  const currentMedia = mediaItems[currentImgIndex];
+  const safeImgIndex = mediaItems.length > 0 ? Math.min(currentImgIndex, mediaItems.length - 1) : 0;
+  const currentMedia = mediaItems[safeImgIndex];
   const getProductShareUrl = () => {
     if (typeof window === 'undefined') return `https://www.dharaniherbbals.in/product/${product.id}`;
     return `${window.location.origin}/product/${product.id}`;
@@ -913,13 +922,13 @@ export default function ProductDetails() {
     touchEndX.current = null;
   };
 
-  const isFirstSlide = currentImgIndex === 0;
-  const isLastSlide = currentImgIndex === mediaItems.length - 1;
+  const isFirstSlide = safeImgIndex === 0;
+  const isLastSlide = safeImgIndex === mediaItems.length - 1;
 
   const handlePrevSlide = (e) => {
     if (e && e.stopPropagation) e.stopPropagation();
     if (isFirstSlide) return;
-    setCurrentImgIndex((prev) => Math.max(0, prev - 1));
+    setCurrentImgIndex((prev) => Math.max(0, Math.min(prev, mediaItems.length - 1) - 1));
   };
 
   const handleNextSlide = (e) => {
@@ -928,7 +937,7 @@ export default function ProductDetails() {
     setCurrentImgIndex((prev) => Math.min(mediaItems.length - 1, prev + 1));
   };
 
-  const activeRatio = currentMedia?.type !== '3d' ? mediaRatios[currentImgIndex] : null;
+  const activeRatio = currentMedia?.type !== '3d' ? mediaRatios[safeImgIndex] : null;
   const isPortraitMedia = Boolean(activeRatio && activeRatio < 0.92);
 
   const handleBack = () => {
@@ -1049,8 +1058,8 @@ export default function ProductDetails() {
             <div className="pd-pro-image-track" ref={trackRef}>
               {mediaItems.map((media, idx) => (
                 <div
-                  key={idx}
-                  className={`pd-pro-main-image-wrapper ${currentImgIndex === idx ? 'active' : ''}`}
+                  key={media.src || idx}
+                  className={`pd-pro-main-image-wrapper ${safeImgIndex === idx ? 'active' : ''}`}
                 >
                   {media.type === '3d' ? (
                     <model-viewer
@@ -1064,9 +1073,9 @@ export default function ProductDetails() {
                     ></model-viewer>
                   ) : (
                     <img
-                      src={media.src || '/logo.png'}
+                      src={media.src}
                       alt={`${translatedName} view ${idx + 1}`}
-                      className="pd-pro-main-image"
+                      className={`pd-pro-main-image ${media.isPlaceholder ? 'is-placeholder' : ''}`}
                       fetchPriority={idx === 0 ? "high" : "auto"}
                       loading={idx === 0 ? "eager" : "lazy"}
                       decoding="async"
@@ -1079,14 +1088,14 @@ export default function ProductDetails() {
                         }
                       }}
                       onError={(e) => {
-                        if (fallbackImg && e.target.src !== fallbackImg) {
-                          e.target.src = fallbackImg;
+                        const img = e.currentTarget;
+                        if (!img.dataset.retried && !media.isPlaceholder) {
+                          img.dataset.retried = '1';
+                          const sep = media.src.includes('?') ? '&' : '?';
+                          setTimeout(() => { img.src = `${media.src}${sep}r=${Date.now()}`; }, 400);
                           return;
                         }
-                        const safeProductImg = 'https://vedanmart.com/images/Food/WILD%20HONEYJAR(NR).jpg';
-                        if (e.target.src !== safeProductImg) {
-                          e.target.src = safeProductImg;
-                        }
+                        markMediaFailed(media.src);
                       }}
                     />
                   )}
@@ -1124,14 +1133,14 @@ export default function ProductDetails() {
           {/* Mobile & Tablet Dot Indicators synced with active image */}
           {mediaItems.length > 1 && (
             <div className="pd-mobile-dots" role="tablist" aria-label="Product image indicators">
-              {mediaItems.map((_, idx) => (
+              {mediaItems.map((media, idx) => (
                 <button
-                  key={idx}
+                  key={media.src || idx}
                   type="button"
                   role="tab"
-                  aria-selected={currentImgIndex === idx}
+                  aria-selected={safeImgIndex === idx}
                   aria-label={`Go to image ${idx + 1}`}
-                  className={`pd-mobile-dot-btn ${currentImgIndex === idx ? 'active' : ''}`}
+                  className={`pd-mobile-dot-btn ${safeImgIndex === idx ? 'active' : ''}`}
                   onClick={() => setCurrentImgIndex(idx)}
                 />
               ))}
@@ -1142,21 +1151,26 @@ export default function ProductDetails() {
             <div className="pd-nike-thumbs-vertical" role="tablist" aria-label="Product thumbnails">
               {mediaItems.map((media, idx) => (
                 <button
-                  key={idx}
+                  key={media.src || idx}
                   type="button"
                   ref={(el) => (thumbRefs.current[idx] = el)}
-                  className={`pd-nike-thumb-btn ${currentImgIndex === idx ? 'active' : ''}`}
+                  className={`pd-nike-thumb-btn ${safeImgIndex === idx ? 'active' : ''}`}
                   onClick={() => setCurrentImgIndex(idx)}
                   onMouseEnter={() => setCurrentImgIndex(idx)}
                   aria-label={`View photo ${idx + 1}`}
                 >
                   <img
                     src={media.thumb}
-                    alt=""
+                    alt={`${translatedName} thumbnail ${idx + 1}`}
                     onError={(e) => {
-                      if (!e.target.dataset.retried) {
-                        e.target.dataset.retried = 'true';
+                      const img = e.currentTarget;
+                      if (!img.dataset.retried && !media.isPlaceholder) {
+                        img.dataset.retried = '1';
+                        const sep = media.thumb.includes('?') ? '&' : '?';
+                        setTimeout(() => { img.src = `${media.thumb}${sep}r=${Date.now()}`; }, 400);
+                        return;
                       }
+                      markMediaFailed(media.src);
                     }}
                   />
                 </button>

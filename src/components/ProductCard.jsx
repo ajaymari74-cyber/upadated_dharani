@@ -5,7 +5,7 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useLanguage, getCategoryDisplayName } from '../context/LanguageContext';
 import { resolveMediaUrl } from '../services/api';
-import { formatProductPackSize, formatProductDisplayName, formatCurrency, getProductFallbackImage } from '../utils/productFormatters';
+import { formatProductPackSize, formatProductDisplayName, formatCurrency } from '../utils/productFormatters';
 import { getVerifiedReviewData } from '../utils/productReviews';
 import '../pages/Shop.css';
 import './ProductCard.css';
@@ -33,6 +33,7 @@ export const ProductCard = memo(({ product, index = 0 }) => {
   const [isAdded, setIsAdded] = useState(false);
   const [isShared, setIsShared] = useState(false);
   const [useAmbientContain, setUseAmbientContain] = useState(false);
+  const [failedSrc, setFailedSrc] = useState('');
 
   const openProduct = (e) => {
     // ROOT CAUSE of the broken Back arrow: the image <Link> already opens the product, and the click then
@@ -107,54 +108,45 @@ export const ProductCard = memo(({ product, index = 0 }) => {
     return false;
   };
 
-  const fallbackImg = getProductFallbackImage(product.raw_name || product.name, product.id) || getProductFallbackImage(product.name, product.id);
-
   const PLACEHOLDER_IMG = '/dharani_logo_leaf.webp';
 
   const handleImageError = (e) => {
     const img = e.currentTarget;
     // 1) The CRM / server image can fail once on a slow connection: retry the SAME image first
-    //    (this is what used to swap in a wrong product's picture).
-    if (!img.dataset.retried) {
+    if (!img.dataset.retried && !img.src.includes(PLACEHOLDER_IMG)) {
       img.dataset.retried = '1';
       const original = img.getAttribute('src') || '';
       const sep = original.includes('?') ? '&' : '?';
       setTimeout(() => { img.src = `${original}${sep}r=${Date.now()}`; }, 600);
       return;
     }
-    // 2) Verified exact fallback for this product (ID / exact name rules only)
-    if (fallbackImg && !img.dataset.fellBack && !img.src.includes(fallbackImg)) {
-      img.dataset.fellBack = '1';
-      img.src = fallbackImg;
-      return;
-    }
-    // 3) Neutral brand placeholder - never another product's photo
+    // 2) Neutral brand emblem placeholder - never a backup/other product's photo
     if (!img.src.includes(PLACEHOLDER_IMG)) {
+      setFailedSrc(resolvedDisplayImage);
       img.src = PLACEHOLDER_IMG;
     }
   };
 
-  let displayImage = '';
+  let resolvedDisplayImage = '';
   // 1. Primary product image (Highest Priority)
   if (product.image && typeof product.image === 'string' && !isInvalidOrBrokenImg(product.image)) {
     const firstImg = product.image.includes(',') ? product.image.split(',')[0].trim() : product.image.trim();
     if (!isInvalidOrBrokenImg(firstImg)) {
-      displayImage = resolveMediaUrl(firstImg);
+      resolvedDisplayImage = resolveMediaUrl(firstImg);
     }
   }
 
   // 2. Extra images (Fallback only if no primary image)
-  if (!displayImage && Array.isArray(product.extra_images) && product.extra_images.length > 0) {
+  if (!resolvedDisplayImage && Array.isArray(product.extra_images) && product.extra_images.length > 0) {
     const validExtra = product.extra_images.find(img => typeof img === 'string' && img.trim() && !isInvalidOrBrokenImg(img));
     if (validExtra) {
-      displayImage = resolveMediaUrl(validExtra);
+      resolvedDisplayImage = resolveMediaUrl(validExtra);
     }
   }
 
-  // 3. Fallback
-  if (!displayImage) {
-    displayImage = fallbackImg || PLACEHOLDER_IMG;
-  }
+  // 3. Neutral brand emblem placeholder if no API image or image failed
+  const isPlaceholder = !resolvedDisplayImage || (failedSrc && failedSrc === resolvedDisplayImage);
+  const displayImage = isPlaceholder ? PLACEHOLDER_IMG : resolvedDisplayImage;
 
   // Dynamic image fitting classifier: ensures jars/bottles are never cropped,
   // wide landscape photos fill the frame, and padded flat pouches are nicely zoomed.
@@ -288,7 +280,7 @@ export const ProductCard = memo(({ product, index = 0 }) => {
           <img
             src={displayImage}
             alt={`${translatedName} - ${product.category_name || 'Herbal Product'} by Dharani Herbbals`}
-            className={`uc-img ${imageFitClass} ${showAmbientContain ? 'is-contain-mode' : 'is-cover-mode'}`}
+            className={`uc-img ${isPlaceholder ? 'uc-img-tight-fit is-contain-mode' : `${imageFitClass} ${showAmbientContain ? 'is-contain-mode' : 'is-cover-mode'}`}`}
             loading={isAboveFold ? "eager" : "lazy"}
             fetchPriority={isAboveFold ? "high" : "auto"}
             decoding="async"

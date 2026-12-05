@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { API_BASE_URL, NGROK_DOMAIN, resolveMediaUrl } from '../services/api';
-import { formatProductPackSize, formatVariationLabel, formatProductDisplayName, formatCurrency, consolidateProducts, getProductFallbackImage } from '../utils/productFormatters';
+import { formatProductPackSize, formatVariationLabel, formatProductDisplayName, formatCurrency, consolidateProducts } from '../utils/productFormatters';
 import { getProductVariations, getDefaultVariation } from '../data/productVariationsData';
 import { getProductDescription } from '../data/productCatalogData';
 
@@ -40,9 +40,8 @@ export function ProductsProvider({ children }) {
     const displayTamilName = formatProductDisplayName(p.raw_tamil_name || p.tamil_name || displayName);
 
     let resolvedImage = p.image ? resolveMediaUrl(p.image) : '';
-    if (!resolvedImage || (typeof resolvedImage === 'string' && (resolvedImage.includes('Vaishnavi.jpeg') || resolvedImage.endsWith('/logo.png')))) {
-      const fallbackImg = getProductFallbackImage(p.raw_name || p.name, p.id) || getProductFallbackImage(displayName, p.id);
-      resolvedImage = fallbackImg || resolvedImage;
+    if (resolvedImage && typeof resolvedImage === 'string' && (resolvedImage.includes('Vaishnavi.jpeg') || resolvedImage.endsWith('/logo.png'))) {
+      resolvedImage = '';
     }
 
     return {
@@ -66,7 +65,7 @@ export function ProductsProvider({ children }) {
   };
 
   // ---- Instant first paint: show the last good product list immediately, then refresh from the CRM ----
-  const PRODUCTS_CACHE_KEY = 'dharani_products_swr_v1';
+  const PRODUCTS_CACHE_KEY = 'dharani_products_swr_v2';
   const PRODUCTS_CACHE_MAX_AGE_MS = 12 * 60 * 60 * 1000; // 12 hours
 
   const detectStoreMember = () => {
@@ -382,9 +381,8 @@ export function ProductsProvider({ children }) {
                   return resolveMediaUrl(firstExtra);
                 }
               }
-              // 5. Authentic fallback
-              const fallbackImg = getProductFallbackImage(p.name, p.id) || getProductFallbackImage(displayName, p.id);
-              return fallbackImg || '/dharani_logo_leaf.webp';
+              // 5. No hardcoded backup product image when API image is missing
+              return '';
             })(), p),
             extra_images: Array.isArray(p.extra_images) ? p.extra_images.map(img => resolveMediaUrl(img)).filter(Boolean) : [],
             category_name: p.category_name,
@@ -447,6 +445,7 @@ export function ProductsProvider({ children }) {
     try {
       localStorage.removeItem('dharani_products_cache_customer_v8');
       localStorage.removeItem('dharani_products_cache_store_v8');
+      localStorage.removeItem('dharani_products_swr_v1');
       localStorage.removeItem('dharani_featured_cache_v11');
       localStorage.removeItem('dharani_featured_cache_v9');
       localStorage.removeItem('dharani_categories_cache');
