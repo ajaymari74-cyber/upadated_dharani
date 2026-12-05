@@ -5106,3 +5106,107 @@
     display: none !important;
   }
 }
+
+
+
+
+
+/* ==========================================================================
+   FULL-FRAME PRODUCT IMAGE (no white space, image fills the whole frame)
+   Keep this block at the VERY END of ProductDetails.css
+   ========================================================================== */
+
+/* 1. Frame: no padding, no white background, no border, shaped like the image */
+.pd-pro-wrapper .pd-pro-container.pd-nike-layout .pd-pro-main-image-container.pd-nike-main-view,
+.pd-pro-wrapper .pd-pro-container.pd-nike-layout .pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio {
+  --pd-stage-max-h: 620px;
+  position: relative !important;
+  padding: 0 !important;
+  margin: 0 auto !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 20px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08) !important;
+  overflow: hidden !important;
+
+  /* frame takes the exact ratio of the image, so nothing is cropped or left empty */
+  aspect-ratio: var(--pd-img-ratio, 1 / 1) !important;
+  width: min(calc(100% - 80px), calc(var(--pd-stage-max-h) * var(--pd-img-ratio, 1))) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex: 0 1 auto !important;
+}
+
+/* 2. Track and wrapper fill the frame completely */
+.pd-pro-wrapper .pd-pro-main-image-container.pd-nike-main-view .pd-pro-image-track {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+  overflow: hidden !important;
+}
+
+.pd-pro-wrapper .pd-pro-main-image-container.pd-nike-main-view .pd-pro-main-image-wrapper,
+.pd-pro-wrapper .pd-pro-main-image-container.pd-nike-main-view .pd-pro-main-image-wrapper.active {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+}
+
+/* 3. The image itself fills the whole frame */
+.pd-pro-wrapper .pd-pro-main-image-container.pd-nike-main-view .pd-pro-main-image,
+.pd-pro-wrapper .pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio .pd-pro-main-image {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  mix-blend-mode: normal !important;
+  transform: none !important;
+  display: block !important;
+}
+
+/* Placeholder logo (when a product has no image) stays small and centered */
+.pd-pro-wrapper .pd-pro-main-image-container.pd-nike-main-view .pd-pro-main-image.is-placeholder {
+  position: static !important;
+  width: 160px !important;
+  height: 160px !important;
+  object-fit: contain !important;
+  margin: auto !important;
+  inset: auto !important;
+}
+
+/* 4. Wishlist / share buttons and arrows stay above the image */
+.pd-pro-wrapper .pd-pro-main-image-container.pd-nike-main-view .pd-pro-image-share,
+.pd-pro-wrapper .pd-pro-main-image-container.pd-nike-main-view .pd-gallery-arrow {
+  z-index: 20 !important;
+}
+
+/* 5. Tablet / Mobile: full width, same ratio as the image, no white space */
+@media (max-width: 960px) {
+  .pd-pro-wrapper .pd-pro-container.pd-nike-layout .pd-pro-main-image-container.pd-nike-main-view,
+  .pd-pro-wrapper .pd-pro-container.pd-nike-layout .pd-pro-main-image-container.pd-nike-main-view.has-portrait-ratio {
+    --pd-stage-max-h: 520px;
+    order: 1 !important;
+    padding: 0 !important;
+    border-radius: 18px !important;
+    aspect-ratio: var(--pd-img-ratio, 1 / 1) !important;
+    width: min(100%, calc(var(--pd-stage-max-h) * var(--pd-img-ratio, 1))) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+}
