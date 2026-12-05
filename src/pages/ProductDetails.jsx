@@ -1103,12 +1103,6 @@ export default function ProductDetails() {
               ))}
             </div>
 
-            {product.badge && currentMedia && currentMedia.type !== '3d' && (
-              <div className={`pro-badge badge-${product.badgeColor}`}>
-                {product.badge}
-              </div>
-            )}
-
             <div className="pd-pro-image-share">
               <button
                 type="button"
