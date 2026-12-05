@@ -1675,26 +1675,6 @@
     font-weight: 400 !important;
   }
 
-  /* Right Corner Supplied Logo: Preserves aspect ratio, fits height nicely, blends with white */
-  .mobile-scroll-logo-wrap {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex-shrink: 0 !important;
-    width: 40px !important;
-    height: 40px !important;
-    cursor: pointer !important;
-    border-radius: 8px !important;
-    background: #FFFFFF !important;
-  }
-
-  .mobile-scroll-logo-img {
-    height: 38px !important;
-    width: auto !important;
-    max-width: 40px !important;
-    object-fit: contain !important;
-    display: block !important;
-  }
 
   .mobile-scroll-input-wrap .search-suggestions-dropdown {
     position: absolute !important;
@@ -1717,7 +1697,7 @@
      - Scroll-up search bar is hidden
      - Original navbar is restored:
        * Left: Hamburger menu icon
-       * Center: Dharani Herbals brand logo/text
+       * Center: Dharani Herbbals brand logo/text
        * Right: Cart button
        * Below: Original search bar (.mobile-search-row)
      ------------------------------------------------------------------------ */

@@ -54,6 +54,58 @@ const getCategoryBullets = (catKey, language) => {
   }
 };
 
+// Hero copy for the category banner on the Explore All page (English)
+const CATEGORY_HERO_COPY = {
+  baby: {
+    tag: "Gentle Care for Little Beginnings.",
+    desc: "Herbal essentials for little ones."
+  },
+  beverages: {
+    tag: "Nature in Every Sip.",
+    desc: "Refreshing herbal blends and infusions."
+  },
+  body: {
+    tag: "Refresh. Renew. Rejuvenate.",
+    desc: "Everyday bathing essentials."
+  },
+  hair: {
+    tag: "Rooted in Herbal Tradition.",
+    desc: "Inspired by timeless hair care rituals."
+  },
+  wellness: {
+    tag: "Tradition Meets Well-being.",
+    desc: "Siddha and herbal preparations."
+  },
+  poojas: {
+    tag: "Sacred Moments. Timeless Traditions.",
+    desc: "Essentials for prayers and rituals."
+  },
+  skin: {
+    tag: "Nature's Touch for Your Skin.",
+    desc: "Botanical-inspired skincare essentials."
+  },
+  'sweet n savories': {
+    tag: "A Taste of Tradition.",
+    desc: "Timeless treats made for sharing."
+  }
+};
+
+const CATEGORY_HERO_COPY_ALIASES = {
+  'hair care': 'hair',
+  health: 'wellness',
+  'health & wellness': 'wellness',
+  pooja: 'poojas',
+  'skin care': 'skin',
+  'sweet n savouries': 'sweet n savories',
+  'sweet n savory': 'sweet n savories',
+  'sweets n savories': 'sweet n savories'
+};
+
+const getCategoryHeroCopy = (catKey) => {
+  const key = (catKey || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return CATEGORY_HERO_COPY[CATEGORY_HERO_COPY_ALIASES[key] || key] || null;
+};
+
 const CATEGORY_HERO_CONFIG = {
   hair: {
     titleKey: 'hairCareTitle',
@@ -328,12 +380,8 @@ export default function Shop() {
 
   useEffect(() => {
     if (filteredProducts && filteredProducts.length > 0 && !scrollRestored.current) {
-      const savedScroll = sessionStorage.getItem('shopScrollPos');
-      if (savedScroll && navType === 'POP') {
-        setTimeout(() => {
-          window.scrollTo({ top: parseInt(savedScroll, 10), behavior: 'instant' });
-        }, 100);
-      } else {
+      // Back / Forward is restored by the global scroll handler (App.jsx) - only reset to top for new visits
+      if (navType !== 'POP') {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
       scrollRestored.current = true;
@@ -344,6 +392,9 @@ export default function Shop() {
   const currentCategoryKey = (activeCategory || '').trim().toLowerCase();
   const catConfig = CATEGORY_HERO_CONFIG[currentCategoryKey] || CATEGORY_HERO_CONFIG['all'];
 
+  // New hero content (English only; Tamil keeps its existing text)
+  const heroCopy = language === 'ta' ? null : getCategoryHeroCopy(currentCategoryKey);
+
   const heroTagText = t(catConfig.tagKey) || catConfig.defaultTag;
   const heroSubText = t(catConfig.subKey) || catConfig.defaultSub;
   const heroTitleText = activeCategory === 'All' ? t('Explore Our Products') : (translatedHeroCat || catConfig.defaultTitle);
@@ -353,8 +404,8 @@ export default function Shop() {
     const isCat = activeCategory && activeCategory !== 'All';
     const catName = isCat ? (translatedHeroCat || catConfig.defaultTitle) : 'All Products';
     const title = isCat
-      ? `${catName} | Herbal Products & Traditional Care | Dharani Herbals`
-      : 'Shop All Authentic Herbal Products | Dharani Herbals';
+      ? `${catName} | Herbal Products & Traditional Care | Dharani Herbbals`
+      : 'Shop All Authentic Herbal Products | Dharani Herbbals';
     const description = isCat
       ? `Explore our collection of authentic herbal ${catName.toLowerCase()} crafted with pure botanical extracts and traditional Siddha wisdom.`
       : 'Browse our complete catalog of verified botanical hair care, skincare, baby care, traditional food, and pooja essentials.';
@@ -401,14 +452,19 @@ export default function Shop() {
                 <span className="crumb-current">{translatedHeroCat || catConfig.defaultTitle}</span>
               </div>
 
-              <span className="shop-cat-banner-tag"><Leaf size={14} /> {heroTagText}</span>
+              <span className="shop-cat-banner-tag"><Leaf size={14} /> {heroCopy ? heroCopy.tag : heroTagText}</span>
               <h1 className="shop-cat-banner-title">{translatedHeroCat || catConfig.defaultTitle}</h1>
-              <div className="shop-cat-banner-bullets">
-                {getCategoryBullets(currentCategoryKey, language)}
-              </div>
-              <p className="shop-cat-banner-count">
-                {filteredProducts.length} {filteredProducts.length === 1 ? (t('itemInCollection') || 'product') : (t('itemsInCollection') || 'products')}
-              </p>
+              {heroCopy && <p className="shop-cat-banner-desc">{heroCopy.desc}</p>}
+              {!heroCopy && (
+                <>
+                  <div className="shop-cat-banner-bullets">
+                    {getCategoryBullets(currentCategoryKey, language)}
+                  </div>
+                  <p className="shop-cat-banner-count">
+                    {`${filteredProducts.length} ${filteredProducts.length === 1 ? (t('itemInCollection') || 'product') : (t('itemsInCollection') || 'products')}`}
+                  </p>
+                </>
+              )}
             </div>
 
             {heroBgImg && (
@@ -422,32 +478,34 @@ export default function Shop() {
         </div>
       ) : (
         /* ── All Products Hero Banner ── */
-        <div className="shop-hero">
-          <div className="shop-hero-container">
-            <div className="shop-hero-content">
-              <span className="shop-hero-tag"><Leaf size={14} /> {heroTagText}</span>
-              <h1 className="shop-hero-title">
-                <span>{heroTitleText}</span>
+              /* ── All Products Hero Banner ── */
+        <section className="shx-hero">
+          <div className="shx-card">
+            <img src={heroBgImg} alt={heroTitleText} className="shx-bg" />
+            <div className="shx-overlay" aria-hidden="true" />
+
+            <div className="shx-content">
+              <span className="shx-tag">{heroTagText}</span>
+
+              <h1 className="shx-title">
+                {heroTitleText.split(' ').slice(0, -1).join(' ')}{' '}
+                <span className="shx-title-accent">{heroTitleText.split(' ').slice(-1)}</span>
               </h1>
-              <p className="shop-hero-sub">
-                {heroSubText}
-              </p>
 
-              <div className="shop-hero-actions">
-                <button className="shop-btn-primary" onClick={() => {
-                  const target = document.querySelector('.shop-body');
-                  if (target) target.scrollIntoView({ behavior: 'smooth' });
-                }}>{language === 'ta' ? 'இப்போதே வாங்குங்கள்' : 'Shop Now'} <ArrowRight size={16} /></button>
-              </div>
-            </div>
+              <p className="shx-sub">{heroSubText}</p>
 
-            <div className="shop-hero-right-visual">
-              <div className="shop-hero-visual-card">
-                <img src={heroBgImg} alt={heroTitleText} className="shop-hero-right-img" />
-              </div>
+              <button
+                type="button"
+                className="shx-btn"
+                onClick={() => document.querySelector('.shop-body')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                {language === 'ta' ? 'இப்போதே வாங்குங்கள்' : 'Shop Now'}
+                <span className="shx-btn-arrow"><ArrowRight size={16} /></span>
+              </button>
             </div>
           </div>
-        </div>
+        </section>
+    
       )}
 
       <div className="shop-body">

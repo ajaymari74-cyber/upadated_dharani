@@ -210,12 +210,12 @@ export default function Faq() {
   return (
     <div className="faq-page">
       <SeoHead
-        title="Frequently Asked Questions (FAQ) | Dharani Herbals"
-        description="Find verified answers to common questions about Dharani Herbals products, 100% natural Siddha ingredients, delivery timelines, order tracking, and returns."
+        title="Frequently Asked Questions (FAQ) | Dharani Herbbals"
+        description="Find verified answers to common questions about Dharani Herbbals products, 100% natural Siddha ingredients, delivery timelines, order tracking, and returns."
         canonicalUrl="https://www.dharaniherbbals.in/faqs"
         openGraph={{
-          title: "Frequently Asked Questions (FAQ) | Dharani Herbals",
-          description: "Find verified answers to common questions about Dharani Herbals products, 100% natural Siddha ingredients, delivery timelines, order tracking, and returns.",
+          title: "Frequently Asked Questions (FAQ) | Dharani Herbbals",
+          description: "Find verified answers to common questions about Dharani Herbbals products, 100% natural Siddha ingredients, delivery timelines, order tracking, and returns.",
           url: "https://www.dharaniherbbals.in/faqs",
           image: "https://www.dharaniherbbals.in/logo.png",
           type: "website"

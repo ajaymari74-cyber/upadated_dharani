@@ -1,0 +1,197 @@
+.journey-reels {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  align-items: center;
+  gap: 2.5rem;
+  max-width: 1100px;
+  margin: 2.5rem auto;
+  padding: 1.5rem;
+}
+
+/* Left Column: Text Content */
+.journey-reels-text {
+  text-align: left;
+  max-width: 560px;
+}
+
+.journey-reels-title {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0 0 1rem;
+  color: #163020;
+}
+
+.journey-reels-body {
+  font-size: 1.02rem;
+  line-height: 1.75;
+  color: #374151;
+  margin: 0 0 1.25rem;
+  max-width: 52ch;
+}
+
+.journey-reels-closing {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #15803d;
+  margin: 0;
+}
+
+/* Right Column: Smaller Video Frame */
+.journey-reels-frame {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 9 / 16;
+  margin-left: auto;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0f172a;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+}
+
+.journey-reel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.journey-reel.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Mobile & Tablet Stack */
+@media (max-width: 768px) {
+  .journey-reels {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+    padding: 1rem;
+  }
+
+  .journey-reels-text {
+    max-width: 100%;
+  }
+
+  .journey-reels-frame {
+    max-width: 280px;
+    margin: 0 auto;
+  }
+}
+
+/* ---------- Sound toggle + media controller ---------- */
+.journey-reel-sound {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  touch-action: manipulation;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.journey-reel-sound:hover { background: rgba(0, 0, 0, 0.75); }
+.journey-reel-sound:active { transform: scale(0.96); }
+
+/* Gentle pulse while muted so visitors notice they can turn sound on */
+.journey-reel-sound.is-muted { animation: journey-sound-pulse 2s ease-in-out infinite; }
+
+@keyframes journey-sound-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.0); }
+  50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.35); }
+}
+
+.journey-reel-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 10px 10px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0));
+}
+
+.journey-reel-btn {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s ease;
+}
+
+.journey-reel-btn:hover { background: rgba(255, 255, 255, 0.32); }
+
+.journey-reel-seek {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: manipulation;
+}
+
+.journey-reel-seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #22c55e var(--seek-progress, 0%), rgba(255, 255, 255, 0.35) var(--seek-progress, 0%));
+}
+.journey-reel-seek::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.journey-reel-seek::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: #22c55e;
+}
+.journey-reel-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+  border: none;
+}
+.journey-reel-seek::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: none;
+}

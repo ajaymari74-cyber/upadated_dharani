@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import confetti from 'canvas-confetti';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { X, ChevronLeft, ChevronRight, ShoppingBag, Sparkles } from 'lucide-react';
@@ -94,13 +94,34 @@ const getFallbackProductImage = (item, matchedProd) => {
   return sathuMaavuImg;
 };
 
+// The CRM form stores the target as free text (e.g. "/product/1484"), so read the product id from there too
+const getItemProductId = (item) => {
+  const direct = Number(item.product_id || item.product);
+  if (direct) return direct;
+  const m = String(item.link || '').match(/\/product\/(\d+)/);
+  return m ? Number(m[1]) : 0;
+};
+
+// "Offer Details / Badge" field in the CRM, e.g. "Special Offer (Limited Time Offer) 25%"
+const getOfferText = (item) => {
+  const raw = item.offer || item.offer_text || item.offer_details || item.badge || item.text_overlay || '';
+  return typeof raw === 'string' && !raw.startsWith('http') ? raw.trim() : '';
+};
+
 const findMatchedProduct = (item, productsList) => {
   if (!productsList.length) return null;
 
-  const productId = Number(item.product_id);
+  const productId = getItemProductId(item);
   if (productId) {
     const byId = productsList.find((p) => Number(p.id) === productId);
     if (byId) return byId;
+    // Products with several pack sizes are merged into one card: look inside its variations too
+    const byVariation = productsList.find(
+      (p) =>
+        Array.isArray(p.variations) &&
+        p.variations.some((v) => Number(v.id) === productId || Number(v.product_id) === productId)
+    );
+    if (byVariation) return byVariation;
   }
 
   const title = (item.title || item.offer || item.text_overlay || '').trim().toLowerCase();
@@ -132,13 +153,17 @@ const findMatchedProduct = (item, productsList) => {
 
 const buildOffer = (item, index, productsList) => {
   const matchedProd = findMatchedProduct(item, productsList);
-  const productId = item.product_id || matchedProd?.id;
+  const productId = getItemProductId(item) || matchedProd?.id;
+  const offerText = getOfferText(item);
+  const textPct = parseInt((offerText.match(/(\d{1,2}(?:\.\d+)?)\s*%/) || [])[1], 10) || null;
 
   const apiImage = item.image || item.image_url || item.url;
   const image = apiImage ? resolveMediaUrl(apiImage) : getFallbackProductImage(item, matchedProd);
 
+  // The website product has `price` (selling price) and `originalPrice` (MRP) - it has no `mrp` key,
+  // which is why the CRM discount never showed in the popup before.
   const finalPrice = parsePrice(matchedProd?.price);
-  const originalPrice = parsePrice(matchedProd?.mrp) || finalPrice;
+  const originalPrice = parsePrice(matchedProd?.originalPrice) || parsePrice(matchedProd?.mrp) || finalPrice;
 
   return {
     id: item.id || `crm-${index}`,
@@ -149,12 +174,19 @@ const buildOffer = (item, index, productsList) => {
     link: item.link || (productId ? `/product/${productId}` : '/shop'),
     originalPrice,
     finalPrice,
-    discountPercentage: parseInt(item.discount_percentage || item.discount, 10) || null
+    offerText,
+    discountPercentage:
+      parseInt(item.discount_percentage || item.discount_percent || item.offer_percentage || item.discount, 10) ||
+      textPct ||
+      null
   };
 };
 
 export default function SliderPopup() {
-  const [offers, setOffers] = useState(DEFAULT_FEATURED_OFFERS);
+  // Raw CRM slider rows. null = first CRM response not received yet.
+  // (Previously the hardcoded DEFAULT_FEATURED_OFFERS were shown first, so visitors
+  // saw OLD offers until the CRM response replaced them.)
+  const [sliderRows, setSliderRows] = useState(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -175,41 +207,72 @@ export default function SliderPopup() {
 
   const isOnProductPage = location.pathname.includes('/product/');
 
-  // Fetch sliders from CRM and merge with product data
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadOffers = async () => {
-      let sliderList = [];
-      try {
-        const res = await fetch(CRM_SLIDERS_ENDPOINT, {
-          headers: { Accept: 'application/json', 'ngrok-skip-browser-warning': 'true' }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          sliderList = Array.isArray(data) ? data : data?.value || data?.results || data?.data || [];
+  // Always fetch fresh sliders from the CRM (never from the browser HTTP cache)
+  const loadSliders = useCallback(async (signal) => {
+    try {
+      const res = await fetch(`${CRM_SLIDERS_ENDPOINT}?_=${Date.now()}`, {
+        cache: 'no-store',
+        signal,
+        headers: {
+          Accept: 'application/json',
+          'Cache-Control': 'no-cache',
+          Pragma: 'no-cache',
+          'ngrok-skip-browser-warning': 'true'
         }
-      } catch (err) {
-        console.warn('SliderPopup CRM fetch error:', err);
-      }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : data?.value || data?.results || data?.data || [];
+      setSliderRows(Array.isArray(list) ? list : []);
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      console.warn('SliderPopup CRM fetch error:', err);
+      // On failure keep whatever we already have; only fall back to defaults the first time
+      setSliderRows((prev) => (prev === null ? [] : prev));
+    }
+  }, []);
 
-      const productsList = contextProducts || [];
+  // Initial load + refresh every 60s, when the tab becomes visible again, and when the modal opens
+  useEffect(() => {
+    const controller = new AbortController();
+    loadSliders(controller.signal);
 
-      const crmOffers = sliderList
-        .filter((item) => item.is_active !== false)
-        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
-        .map((item, index) => buildOffer(item, index, productsList));
-
-      if (!isMounted) return;
-      setOffers(crmOffers.length > 0 ? crmOffers : DEFAULT_FEATURED_OFFERS);
-      setCurrentIndex(0);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') loadSliders();
+    }, 60000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') loadSliders();
     };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
 
-    loadOffers();
     return () => {
-      isMounted = false;
+      controller.abort();
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
     };
-  }, [contextProducts]);
+  }, [loadSliders]);
+
+  useEffect(() => {
+    if (isModalOpen) loadSliders();
+  }, [isModalOpen, loadSliders]);
+
+  // Merge CRM rows with product data (derived, so product loading never triggers another network call)
+  const offers = useMemo(() => {
+    if (sliderRows === null) return [];
+    const productsList = contextProducts || [];
+    const crmOffers = sliderRows
+      .filter((item) => item.is_active !== false)
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+      .map((item, index) => buildOffer(item, index, productsList));
+    return crmOffers.length > 0 ? crmOffers : DEFAULT_FEATURED_OFFERS;
+  }, [sliderRows, contextProducts]);
+
+  // Keep the index valid when the CRM list shrinks
+  useEffect(() => {
+    if (currentIndex >= offers.length && offers.length > 0) setCurrentIndex(0);
+  }, [offers.length, currentIndex]);
 
   const triggerSparks = useCallback(() => {
     try {
@@ -320,9 +383,11 @@ export default function SliderPopup() {
   const sellingPrice = currentOffer.finalPrice || currentOffer.originalPrice;
   const showStrike =
     currentOffer.originalPrice && sellingPrice && currentOffer.originalPrice > sellingPrice;
+  // Real price difference first (so the % always matches the price the customer will pay);
+  // the CRM slider % is only used as a label when the product has no price reduction yet.
   const discountPct =
-    currentOffer.discountPercentage ||
-    (showStrike ? Math.round((1 - sellingPrice / currentOffer.originalPrice) * 100) : null);
+    (showStrike ? Math.round((1 - sellingPrice / currentOffer.originalPrice) * 100) : null) ||
+    currentOffer.discountPercentage;
 
   return (
     <>
@@ -460,6 +525,24 @@ export default function SliderPopup() {
 
               {currentOffer.subtitle && (
                 <p className="herbal-offer-subtitle">{currentOffer.subtitle}</p>
+              )}
+
+              {currentOffer.offerText && (
+                <p
+                  className="herbal-offer-text-badge"
+                  style={{
+                    display: 'inline-block',
+                    margin: '4px 0 8px',
+                    padding: '5px 12px',
+                    borderRadius: '999px',
+                    background: '#fef3c7',
+                    color: '#92400e',
+                    fontSize: '0.8rem',
+                    fontWeight: 700
+                  }}
+                >
+                  🔥 {currentOffer.offerText}
+                </p>
               )}
 
               {sellingPrice && (

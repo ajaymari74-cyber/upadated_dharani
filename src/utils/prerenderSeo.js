@@ -157,11 +157,11 @@ export async function prerenderAll() {
     {
       route: 'shop',
       seo: {
-        title: 'Shop All Authentic Herbal Products | Dharani Herbals',
+        title: 'Shop All Authentic Herbal Products | Dharani Herbbals',
         description: 'Browse our complete catalog of verified botanical hair care, skincare, baby care, traditional food, and pooja essentials.',
         canonicalUrl: `${SITE_DOMAIN}/shop`,
         openGraph: {
-          title: 'Shop All Authentic Herbal Products | Dharani Herbals',
+          title: 'Shop All Authentic Herbal Products | Dharani Herbbals',
           description: 'Browse our complete catalog of verified botanical hair care, skincare, baby care, traditional food, and pooja essentials.',
           url: `${SITE_DOMAIN}/shop`,
           image: `${SITE_DOMAIN}/logo.png`,
@@ -172,12 +172,12 @@ export async function prerenderAll() {
     {
       route: 'about',
       seo: {
-        title: 'About Us | Our Siddha Heritage & Mission | Dharani Herbals',
-        description: 'Learn about Dharani Herbals, our dedication to traditional Siddha and Ayurvedic botanical heritage, pure ingredients, and natural wellness.',
+        title: 'About Us | Our Siddha Heritage & Mission | Dharani Herbbals',
+        description: 'Learn about Dharani Herbbals, our dedication to traditional Siddha and Ayurvedic botanical heritage, pure ingredients, and natural wellness.',
         canonicalUrl: `${SITE_DOMAIN}/about`,
         openGraph: {
-          title: 'About Us | Our Siddha Heritage & Mission | Dharani Herbals',
-          description: 'Learn about Dharani Herbals, our dedication to traditional Siddha and Ayurvedic botanical heritage, pure ingredients, and natural wellness.',
+          title: 'About Us | Our Siddha Heritage & Mission | Dharani Herbbals',
+          description: 'Learn about Dharani Herbbals, our dedication to traditional Siddha and Ayurvedic botanical heritage, pure ingredients, and natural wellness.',
           url: `${SITE_DOMAIN}/about`,
           image: `${SITE_DOMAIN}/logo.png`,
           type: 'website'
@@ -187,12 +187,12 @@ export async function prerenderAll() {
     {
       route: 'contact',
       seo: {
-        title: 'Contact Us | Customer Support & Store Location | Dharani Herbals',
-        description: 'Get in touch with Dharani Herbals for inquiries, customer support, orders, and botanical wellness guidance. Reach us via WhatsApp (+91 97881 22001) or email.',
+        title: 'Contact Us | Customer Support & Store Location | Dharani Herbbals',
+        description: 'Get in touch with Dharani Herbbals for inquiries, customer support, orders, and botanical wellness guidance. Reach us via WhatsApp (+91 97881 22001) or email.',
         canonicalUrl: `${SITE_DOMAIN}/contact`,
         openGraph: {
-          title: 'Contact Us | Customer Support & Store Location | Dharani Herbals',
-          description: 'Get in touch with Dharani Herbals for inquiries, customer support, orders, and botanical wellness guidance. Reach us via WhatsApp (+91 97881 22001) or email.',
+          title: 'Contact Us | Customer Support & Store Location | Dharani Herbbals',
+          description: 'Get in touch with Dharani Herbbals for inquiries, customer support, orders, and botanical wellness guidance. Reach us via WhatsApp (+91 97881 22001) or email.',
           url: `${SITE_DOMAIN}/contact`,
           image: `${SITE_DOMAIN}/logo.png`,
           type: 'website'
@@ -202,12 +202,12 @@ export async function prerenderAll() {
     {
       route: 'faqs',
       seo: {
-        title: 'Frequently Asked Questions (FAQ) | Dharani Herbals',
-        description: 'Find verified answers to common questions about Dharani Herbals products, 100% natural Siddha ingredients, delivery timelines, order tracking, and returns.',
+        title: 'Frequently Asked Questions (FAQ) | Dharani Herbbals',
+        description: 'Find verified answers to common questions about Dharani Herbbals products, 100% natural Siddha ingredients, delivery timelines, order tracking, and returns.',
         canonicalUrl: `${SITE_DOMAIN}/faqs`,
         openGraph: {
-          title: 'Frequently Asked Questions (FAQ) | Dharani Herbals',
-          description: 'Find verified answers to common questions about Dharani Herbals products, 100% natural Siddha ingredients, delivery timelines, order tracking, and returns.',
+          title: 'Frequently Asked Questions (FAQ) | Dharani Herbbals',
+          description: 'Find verified answers to common questions about Dharani Herbbals products, 100% natural Siddha ingredients, delivery timelines, order tracking, and returns.',
           url: `${SITE_DOMAIN}/faqs`,
           image: `${SITE_DOMAIN}/logo.png`,
           type: 'website'
@@ -217,12 +217,12 @@ export async function prerenderAll() {
     {
       route: 'privacy',
       seo: {
-        title: 'Privacy Policy | Dharani Herbals',
-        description: 'Official Dharani Herbals policy regarding customer privacy, personal data protection, and secure shopping.',
+        title: 'Privacy Policy | Dharani Herbbals',
+        description: 'Official Dharani Herbbals policy regarding customer privacy, personal data protection, and secure shopping.',
         canonicalUrl: `${SITE_DOMAIN}/privacy`,
         openGraph: {
-          title: 'Privacy Policy | Dharani Herbals',
-          description: 'Official Dharani Herbals policy regarding customer privacy, personal data protection, and secure shopping.',
+          title: 'Privacy Policy | Dharani Herbbals',
+          description: 'Official Dharani Herbbals policy regarding customer privacy, personal data protection, and secure shopping.',
           url: `${SITE_DOMAIN}/privacy`,
           image: `${SITE_DOMAIN}/logo.png`,
           type: 'website'
@@ -232,11 +232,11 @@ export async function prerenderAll() {
     {
       route: 'shipping',
       seo: {
-        title: 'Shipping & Delivery Policy | Dharani Herbals',
+        title: 'Shipping & Delivery Policy | Dharani Herbbals',
         description: 'Review our pan-India delivery timelines, standard dispatch procedures, and free shipping eligibility on orders above ₹500.',
         canonicalUrl: `${SITE_DOMAIN}/shipping`,
         openGraph: {
-          title: 'Shipping & Delivery Policy | Dharani Herbals',
+          title: 'Shipping & Delivery Policy | Dharani Herbbals',
           description: 'Review our pan-India delivery timelines, standard dispatch procedures, and free shipping eligibility on orders above ₹500.',
           url: `${SITE_DOMAIN}/shipping`,
           image: `${SITE_DOMAIN}/logo.png`,
@@ -247,12 +247,12 @@ export async function prerenderAll() {
     {
       route: 'refund',
       seo: {
-        title: 'Refund & Returns Policy | Dharani Herbals',
-        description: 'Official Dharani Herbals return guidelines, replacement terms for transit damages, and quick refund processing.',
+        title: 'Refund & Returns Policy | Dharani Herbbals',
+        description: 'Official Dharani Herbbals return guidelines, replacement terms for transit damages, and quick refund processing.',
         canonicalUrl: `${SITE_DOMAIN}/refund`,
         openGraph: {
-          title: 'Refund & Returns Policy | Dharani Herbals',
-          description: 'Official Dharani Herbals return guidelines, replacement terms for transit damages, and quick refund processing.',
+          title: 'Refund & Returns Policy | Dharani Herbbals',
+          description: 'Official Dharani Herbbals return guidelines, replacement terms for transit damages, and quick refund processing.',
           url: `${SITE_DOMAIN}/refund`,
           image: `${SITE_DOMAIN}/logo.png`,
           type: 'website'
@@ -262,12 +262,12 @@ export async function prerenderAll() {
     {
       route: 'terms',
       seo: {
-        title: 'Terms and Conditions | Dharani Herbals',
-        description: 'Review the terms and conditions governing the purchase and use of Dharani Herbals authentic products and services.',
+        title: 'Terms and Conditions | Dharani Herbbals',
+        description: 'Review the terms and conditions governing the purchase and use of Dharani Herbbals authentic products and services.',
         canonicalUrl: `${SITE_DOMAIN}/terms`,
         openGraph: {
-          title: 'Terms and Conditions | Dharani Herbals',
-          description: 'Review the terms and conditions governing the purchase and use of Dharani Herbals authentic products and services.',
+          title: 'Terms and Conditions | Dharani Herbbals',
+          description: 'Review the terms and conditions governing the purchase and use of Dharani Herbbals authentic products and services.',
           url: `${SITE_DOMAIN}/terms`,
           image: `${SITE_DOMAIN}/logo.png`,
           type: 'website'
@@ -277,11 +277,11 @@ export async function prerenderAll() {
     {
       route: 'combo/bundle-haircare-combo-1',
       seo: {
-        title: 'Herbal Hair Care Combo - ₹219 Special Offer | Dharani Herbals',
+        title: 'Herbal Hair Care Combo - ₹219 Special Offer | Dharani Herbbals',
         description: 'Save ₹36 on the Herbal Hair Care Combo. Includes Chemparuthi Herbal Shampoo, Hibiscus Herbal Hair Oil, and Traditional Hair Wash Powder. 100% natural Siddha routine.',
         canonicalUrl: `${SITE_DOMAIN}/combo/bundle-haircare-combo-1`,
         openGraph: {
-          title: 'Herbal Hair Care Combo - ₹219 | Dharani Herbals',
+          title: 'Herbal Hair Care Combo - ₹219 | Dharani Herbbals',
           description: 'Price: ₹219. Save ₹36 with this 3-in-1 Ayurvedic hair care routine. Verified 100% natural Siddha formulations.',
           url: `${SITE_DOMAIN}/combo/bundle-haircare-combo-1`,
           image: 'https://vedanmart.com/images/hair/Hibiscus%20Shampoo.jpg',
@@ -294,11 +294,11 @@ export async function prerenderAll() {
     {
       route: 'combo/herbal-hair-care-combo',
       seo: {
-        title: 'Herbal Hair Care Combo - ₹219 Special Offer | Dharani Herbals',
+        title: 'Herbal Hair Care Combo - ₹219 Special Offer | Dharani Herbbals',
         description: 'Save ₹36 on the Herbal Hair Care Combo. Includes Chemparuthi Herbal Shampoo, Hibiscus Herbal Hair Oil, and Traditional Hair Wash Powder. 100% natural Siddha routine.',
         canonicalUrl: `${SITE_DOMAIN}/combo/herbal-hair-care-combo`,
         openGraph: {
-          title: 'Herbal Hair Care Combo - ₹219 | Dharani Herbals',
+          title: 'Herbal Hair Care Combo - ₹219 | Dharani Herbbals',
           description: 'Price: ₹219. Save ₹36 with this 3-in-1 Ayurvedic hair care routine. Verified 100% natural Siddha formulations.',
           url: `${SITE_DOMAIN}/combo/herbal-hair-care-combo`,
           image: 'https://vedanmart.com/images/hair/Hibiscus%20Shampoo.jpg',

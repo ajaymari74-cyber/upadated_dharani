@@ -1,6 +1,6 @@
 /**
  * companyFacts.js
- * Single Source of Truth for Dharani Herbals Company Facts, Contact Details,
+ * Single Source of Truth for Dharani Herbbals Company Facts, Contact Details,
  * Social Media Accounts, and Verified Business Information.
  *
  * All components across the application (Navbar, Footer, Contact, About, Policies,

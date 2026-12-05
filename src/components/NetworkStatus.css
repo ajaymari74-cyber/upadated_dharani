@@ -1,84 +1,93 @@
-/* Network Status Floating Pill */
+/* Network status alert - compact, professional toast */
 .network-status-capsule {
   position: fixed;
-  bottom: 24px;
   left: 50%;
-  transform: translateX(-50%) translateY(100px);
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   z-index: 100010;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 20px;
-  border-radius: 100px;
-  font-size: 0.88rem;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.08);
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+  max-width: calc(100vw - 32px);
+  padding: 8px 18px 8px 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: #ffffff;
+  box-shadow: 0 14px 34px -8px rgba(6, 30, 20, 0.45), 0 2px 6px rgba(6, 30, 20, 0.15);
   pointer-events: none;
   opacity: 0;
-  font-family: 'Outfit', system-ui, sans-serif;
-  white-space: nowrap;
+  transform: translateX(-50%) translateY(18px) scale(0.97);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
 }
 
 .network-status-capsule.visible {
-  transform: translateX(-50%) translateY(0);
   opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
 }
 
-/* Offline state (Amber / Charcoal) */
-.network-status-capsule.offline {
-  background: rgba(15, 23, 42, 0.92);
-  color: #f8fafc;
-  border: 1px solid rgba(245, 158, 11, 0.35);
-}
-
-.network-status-capsule.offline .network-icon {
-  color: #fbbf24;
-}
-
-.network-status-icon-dot {
-  width: 8px;
-  height: 8px;
+.network-icon-wrap {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 50%;
-  flex-shrink: 0;
 }
 
-.offline-dot {
-  background: #fbbf24;
-  box-shadow: 0 0 8px #fbbf24;
-  animation: pulse-dot 1.5s infinite;
-}
+.network-icon { display: block; }
+.network-text { line-height: 1.2; }
 
-/* Online state (Emerald) */
+/* Back online (emerald) */
 .network-status-capsule.online {
-  background: rgba(16, 185, 129, 0.95);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.network-status-capsule.online .network-icon-wrap { background: rgba(255, 255, 255, 0.2); }
+.network-status-capsule.online .network-icon { color: #ffffff; }
+
+/* Thin countdown line: shows the alert is going to disappear by itself (3s) */
+.network-status-capsule.online::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.55);
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+.network-status-capsule.online.visible::after {
+  animation: network-countdown 3s linear forwards;
+}
+@keyframes network-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
 
-.network-status-capsule.online .network-icon {
-  color: #ffffff;
+/* Offline (charcoal + amber) */
+.network-status-capsule.offline {
+  background: #1e293b;
+  border: 1px solid rgba(251, 191, 36, 0.35);
 }
+.network-status-capsule.offline .network-icon-wrap { background: rgba(251, 191, 36, 0.18); }
+.network-status-capsule.offline .network-icon { color: #fbbf24; }
 
-.online-dot {
-  background: #ffffff;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
-}
-
-@keyframes pulse-dot {
-  0% { transform: scale(0.9); opacity: 0.7; }
-  50% { transform: scale(1.2); opacity: 1; }
-  100% { transform: scale(0.9); opacity: 0.7; }
-}
-
+/* Mobile: sit above the fixed bottom navigation bar */
 @media (max-width: 768px) {
   .network-status-capsule {
-    bottom: 18px;
-    padding: 8px 16px;
-    font-size: 0.82rem;
-    max-width: calc(100% - 32px);
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    font-size: 0.86rem;
+    padding: 7px 16px 7px 7px;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .network-status-capsule { transition: opacity 0.2s ease; }
+  .network-status-capsule.online.visible::after { animation: none; }
 }

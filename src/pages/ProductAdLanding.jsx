@@ -424,7 +424,7 @@ export default function ProductAdLanding() {
             'Safe, gentle, and designed for holistic everyday personal wellness'
           ]
         : [
-            '100% Authentic herbal formulation directly prepared by Dharani Herbals',
+            '100% Authentic herbal formulation directly prepared by Dharani Herbbals',
             'Gentle on skin and hair with zero harmful chemicals',
             'Lab tested and quality inspected fresh batches',
             'Sustainably sourced traditional South Indian botanical ingredients'
@@ -438,15 +438,15 @@ export default function ProductAdLanding() {
       {/* ─── Streamlined Conversion Header ─── */}
       <header className="ad-landing-header">
         <div className="ad-header-container">
-          <Link to="/" className="ad-brand-identity" title="Dharani Herbals Official Store">
+          <Link to="/" className="ad-brand-identity" title="Dharani Herbbals Official Store">
             <img 
               src="/logo_3d_bright.png" 
-              alt="Dharani Herbals" 
+              alt="Dharani Herbbals" 
               className="ad-brand-logo"
               onError={(e) => { e.target.src = '/logo.png'; }}
             />
             <div className="ad-brand-text">
-              <span className="ad-brand-title">DHARANI HERBALS</span>
+              <span className="ad-brand-title">DHARANI HERBBALS</span>
               <span className="ad-brand-tagline">100% Authentic Herbal Care</span>
             </div>
           </Link>
@@ -871,7 +871,7 @@ export default function ProductAdLanding() {
 
       {/* ─── Minimal Ad Footer ─── */}
       <footer className="ad-landing-footer">
-        <p>© {new Date().getFullYear()} Dharani Herbals. All Rights Reserved. Traditional botanical formulations.</p>
+        <p>© {new Date().getFullYear()} Dharani Herbbals. All Rights Reserved. Traditional botanical formulations.</p>
         <div className="ad-footer-links">
           <Link to="/privacy">Privacy Policy</Link>
           <span className="separator">•</span>

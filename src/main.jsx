@@ -7,7 +7,6 @@ import { ProductsProvider } from './context/ProductsContext.jsx'
 import { LanguageProvider } from './context/LanguageContext.jsx'
 import { WishlistProvider } from './context/WishlistContext.jsx'
 import { AuthModalProvider } from './context/AuthModalContext.jsx'
-import { CompareProvider } from './context/CompareContext.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -16,9 +15,7 @@ createRoot(document.getElementById('root')).render(
         <WishlistProvider>
           <AuthModalProvider>
             <CartProvider>
-              <CompareProvider>
                 <App />
-              </CompareProvider>
             </CartProvider>
           </AuthModalProvider>
         </WishlistProvider>

@@ -1,7 +1,7 @@
 /**
  * productCatalogData.js
  * Verified product descriptions, verified ingredients, and verified directions for use
- * for Dharani Herbals authentic botanical, health, and traditional food products.
+ * for Dharani Herbbals authentic botanical, health, and traditional food products.
  *
  * NOTE: Strict compliance with user instructions:
  * - Never invent ingredients.
@@ -230,7 +230,7 @@ Its cooling botanical texture absorbs quickly into the skin, replenishing lost m
 
   1249: {
     // Multhani Metti Jar
-    description: `Dharani Herbals Pure Multani Mitti (Fuller's Earth) is a 100% natural mineral clay sourced from mineral-rich deposits. Known for its remarkable oil-absorbing and clarifying properties, it draws out deep impurities, unclogs congested pores, and removes dead skin cells.
+    description: `Dharani Herbbals Pure Multani Mitti (Fuller's Earth) is a 100% natural mineral clay sourced from mineral-rich deposits. Known for its remarkable oil-absorbing and clarifying properties, it draws out deep impurities, unclogs congested pores, and removes dead skin cells.
 
 Regular use as a weekly face pack helps reduce excess oiliness, fades dark spots, and imparts a refreshed, smooth, and matte skin finish.`,
     ingredients: [
@@ -285,7 +285,7 @@ Can be used standalone as a daily mist or as a pure blending base for traditiona
 
   1260: {
     // Orange Peel Powder Jar
-    description: `Dharani Herbals Orange Peel Powder is made from naturally sun-dried and finely ground sweet orange peels. Naturally rich in vitamin C and citrus antioxidants, it acts as an invigorating facial cleanser and natural exfoliant that helps clarify skin tone, fade dark spots, and refresh oily skin.`,
+    description: `Dharani Herbbals Orange Peel Powder is made from naturally sun-dried and finely ground sweet orange peels. Naturally rich in vitamin C and citrus antioxidants, it acts as an invigorating facial cleanser and natural exfoliant that helps clarify skin tone, fade dark spots, and refresh oily skin.`,
     ingredients: [
       "100% Pure Sun-Dried Orange (Citrus Sinensis) Peel Powder"
     ],
@@ -776,7 +776,7 @@ It provides clean, sustained energy, aids healthy digestion, and is ideal for to
 
   1243: {
     // Wild Turmeric
-    description: `Dharani Herbals Wild Turmeric (Curcuma Aromatica / Kasthuri Manjal) is an authentic botanical beauty powder prized in South Indian herbal skincare. Characterized by its warm camphoraceous aroma, wild turmeric helps purify skin, combat acne-causing impurities, fade dark spots, and reduce unwanted fine facial hair without leaving a stubborn yellow stain.
+    description: `Dharani Herbbals Wild Turmeric (Curcuma Aromatica / Kasthuri Manjal) is an authentic botanical beauty powder prized in South Indian herbal skincare. Characterized by its warm camphoraceous aroma, wild turmeric helps purify skin, combat acne-causing impurities, fade dark spots, and reduce unwanted fine facial hair without leaving a stubborn yellow stain.
 
 Regular application promotes an even, radiant complexion, cools inflammation, and soothes sensitive skin.`,
     ingredients: [
@@ -802,7 +802,7 @@ Blending soothing aloe vera with mineral-dense Fuller's earth and clarifying bot
 
   1011: {
     // Facepack Powder(Jar) 100 GM
-    description: `Dharani Herbals Facepack Powder is a time-tested South Indian herbal blend crafted to promote a clearer, more luminous skin appearance.
+    description: `Dharani Herbbals Facepack Powder is a time-tested South Indian herbal blend crafted to promote a clearer, more luminous skin appearance.
 
 Combining clarifying floral petals and therapeutic roots, it gently exfoliates dull dead cells, diminishes under-eye dullness and neck discoloration, and refines skin texture while maintaining vital dermal moisture balance.`,
     ingredients: [
@@ -917,7 +917,7 @@ Handcrafted following time-honoured colonial-era bakery traditions and baked slo
 
   1137: {
     // Pirandai Pickle
-    description: `Dharani Herbals Pirandai Pickle is an authentic South Indian botanical condiment prepared from fresh tender Veldt Grape (Cissus Quadrangularis / Pirandai) stems slow-cooked in cold-pressed gingelly (sesame) oil with traditional pickling spices.
+    description: `Dharani Herbbals Pirandai Pickle is an authentic South Indian botanical condiment prepared from fresh tender Veldt Grape (Cissus Quadrangularis / Pirandai) stems slow-cooked in cold-pressed gingelly (sesame) oil with traditional pickling spices.
 
 Renowned in Siddha tradition for joint support and digestive fire, it transforms simple everyday meals with its tantalizing spicy-tangy flavor.`,
     ingredients: [
@@ -1079,7 +1079,7 @@ Renowned in Ayurvedic and Siddha traditions for dual hair and skin care, it deep
 
   1139: {
     // Banana Blossom Pickle
-    description: `Dharani Herbals Banana Blossom Pickle (Vazhaipoo Oorugai) is a rare traditional delicacy crafted from fresh, tender banana blossoms cooked in cold-pressed sesame oil with aromatic spices.
+    description: `Dharani Herbbals Banana Blossom Pickle (Vazhaipoo Oorugai) is a rare traditional delicacy crafted from fresh, tender banana blossoms cooked in cold-pressed sesame oil with aromatic spices.
 
 Packed with natural dietary fiber, iron, and flavonoids, it offers a distinct, wholesome astringent-spicy flavor that elevates any meal while supporting gentle digestion.`,
     ingredients: [
@@ -1209,7 +1209,7 @@ export function getProductDescription(product) {
   const raw = product.description;
   if (!raw || !raw.trim()) {
     // Provide a respectful fallback mentioning botanical purity
-    return "Authentic herbal preparation from Dharani Herbals, crafted adhering to traditional methods with pure natural botanicals for holistic wellness.";
+    return "Authentic herbal preparation from Dharani Herbbals, crafted adhering to traditional methods with pure natural botanicals for holistic wellness.";
   }
 
   return cleanProductDescription(raw);

@@ -83,11 +83,11 @@ export default function Cart() {
   return (
     <div className="cart-page-wrapper">
       <SeoHead
-        title="Your Shopping Cart | Dharani Herbals"
+        title="Your Shopping Cart | Dharani Herbbals"
         description="Review your selected authentic South Indian herbal products, traditional shampoos, and oils in your shopping cart before checkout."
         canonicalUrl="https://www.dharaniherbbals.in/cart"
         openGraph={{
-          title: "Your Shopping Cart | Dharani Herbals",
+          title: "Your Shopping Cart | Dharani Herbbals",
           description: "Review your selected authentic South Indian herbal products, traditional shampoos, and oils in your shopping cart before checkout.",
           url: "https://www.dharaniherbbals.in/cart",
           image: "https://www.dharaniherbbals.in/logo.png",
@@ -195,7 +195,7 @@ export default function Cart() {
                   <span>
                     {isFreeShipping 
                       ? "Congratulations! You've unlocked FREE shipping!" 
-                      : `Add ${formatCurrency(remainingForFree)} more to unlock FREE shipping!`}
+                      : `Add ${formatCurrency(remainingForFree)} more to enjoy FREE shipping!`}
                   </span>
                 </div>
                 <div className="cart-shipping-progress-bar-bg">

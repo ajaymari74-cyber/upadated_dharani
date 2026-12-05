@@ -1,9 +1,8 @@
 import { useState, memo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Leaf, Star, ShoppingBag, Heart, Share2, Check, ArrowLeftRight } from 'lucide-react';
+import { Leaf, Star, ShoppingBag, Heart, Share2, Check } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
-import { useCompare } from '../context/CompareContext';
 import { useLanguage, getCategoryDisplayName } from '../context/LanguageContext';
 import { resolveMediaUrl } from '../services/api';
 import { formatProductPackSize, formatProductDisplayName, formatCurrency, getProductFallbackImage } from '../utils/productFormatters';
@@ -14,7 +13,6 @@ import './ProductCard.css';
 export const ProductCard = memo(({ product, index = 0 }) => {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  const { toggleCompare, isInCompare } = useCompare();
   const { language, t } = useLanguage();
 
   const navigate = useNavigate();
@@ -36,7 +34,15 @@ export const ProductCard = memo(({ product, index = 0 }) => {
   const [isShared, setIsShared] = useState(false);
   const [useAmbientContain, setUseAmbientContain] = useState(false);
 
-  const openProduct = () => {
+  const openProduct = (e) => {
+    // ROOT CAUSE of the broken Back arrow: the image <Link> already opens the product, and the click then
+    // bubbled up to the card and opened it a SECOND time -> the product page was in the history twice,
+    // so "Back" only returned to the same product. Clicks that start on a link / button are handled by
+    // that link / button itself.
+    if (e && e.target && typeof e.target.closest === 'function' &&
+        e.target.closest('a, button, input, select, textarea, label')) {
+      return;
+    }
     sessionStorage.setItem('shopScrollPos', window.scrollY);
     navigate(`/product/${product.id}`);
   };
@@ -45,7 +51,7 @@ export const ProductCard = memo(({ product, index = 0 }) => {
     e.preventDefault();
     e.stopPropagation();
     const shareUrl = `${window.location.origin}/product/${product.id}`;
-    const shareText = `🌿 *${translatedName}* on Dharani Herbals!\n👉 ${shareUrl}`;
+    const shareText = `🌿 *${translatedName}* on Dharani Herbbals!\n👉 ${shareUrl}`;
 
     if (navigator.share) {
       try {
@@ -103,14 +109,28 @@ export const ProductCard = memo(({ product, index = 0 }) => {
 
   const fallbackImg = getProductFallbackImage(product.raw_name || product.name, product.id) || getProductFallbackImage(product.name, product.id);
 
+  const PLACEHOLDER_IMG = '/dharani_logo_leaf.webp';
+
   const handleImageError = (e) => {
-    if (fallbackImg && e.target.src !== fallbackImg) {
-      e.target.src = fallbackImg;
+    const img = e.currentTarget;
+    // 1) The CRM / server image can fail once on a slow connection: retry the SAME image first
+    //    (this is what used to swap in a wrong product's picture).
+    if (!img.dataset.retried) {
+      img.dataset.retried = '1';
+      const original = img.getAttribute('src') || '';
+      const sep = original.includes('?') ? '&' : '?';
+      setTimeout(() => { img.src = `${original}${sep}r=${Date.now()}`; }, 600);
       return;
     }
-    const safeProductImg = 'https://vedanmart.com/images/Baby/NALANGU%20POWDER%20JAR.jpg';
-    if (e.target.src !== safeProductImg) {
-      e.target.src = safeProductImg;
+    // 2) Verified exact fallback for this product (ID / exact name rules only)
+    if (fallbackImg && !img.dataset.fellBack && !img.src.includes(fallbackImg)) {
+      img.dataset.fellBack = '1';
+      img.src = fallbackImg;
+      return;
+    }
+    // 3) Neutral brand placeholder - never another product's photo
+    if (!img.src.includes(PLACEHOLDER_IMG)) {
+      img.src = PLACEHOLDER_IMG;
     }
   };
 
@@ -133,7 +153,7 @@ export const ProductCard = memo(({ product, index = 0 }) => {
 
   // 3. Fallback
   if (!displayImage) {
-    displayImage = fallbackImg || 'https://vedanmart.com/images/Baby/NALANGU%20POWDER%20JAR.jpg';
+    displayImage = fallbackImg || PLACEHOLDER_IMG;
   }
 
   // Dynamic image fitting classifier: ensures jars/bottles are never cropped,
@@ -216,7 +236,7 @@ export const ProductCard = memo(({ product, index = 0 }) => {
     return 'uc-img-standard-fit';
   })();
 
-  const isAboveFold = index < 6;
+  const isAboveFold = index < 4;
 
   const rawPack = product.pack_size || formatProductPackSize(product);
   const cleanPack = rawPack && !/nos|pcs|ea|pkt/i.test(rawPack) ? rawPack : (formatProductPackSize({ ...product, unit: '' }) || '');
@@ -224,6 +244,8 @@ export const ProductCard = memo(({ product, index = 0 }) => {
   const showAmbientContain = useAmbientContain;
 
   const handleImageLoad = (e) => {
+    // image loaded fine: allow a fresh retry cycle if this card's image changes later
+    if (e.currentTarget.dataset) { e.currentTarget.dataset.retried = ''; e.currentTarget.dataset.fellBack = ''; }
     const { naturalWidth, naturalHeight } = e.currentTarget;
     if (!naturalWidth || !naturalHeight) return;
     const ratio = naturalWidth / naturalHeight;
@@ -246,7 +268,10 @@ export const ProductCard = memo(({ product, index = 0 }) => {
         <Link
           to={`/product/${product.id}`}
           className={`uc-img-wrapper ${showAmbientContain ? 'is-ambient-contain' : ''}`}
-          onClick={() => sessionStorage.setItem('shopScrollPos', window.scrollY)}
+          onClick={(e) => {
+            e.stopPropagation();
+            sessionStorage.setItem('shopScrollPos', window.scrollY);
+          }}
           aria-label={translatedName}
         >
           {showAmbientContain && (
@@ -262,11 +287,11 @@ export const ProductCard = memo(({ product, index = 0 }) => {
           )}
           <img
             src={displayImage}
-            alt={`${translatedName} - ${product.category_name || 'Herbal Product'} by Dharani Herbals`}
+            alt={`${translatedName} - ${product.category_name || 'Herbal Product'} by Dharani Herbbals`}
             className={`uc-img ${imageFitClass} ${showAmbientContain ? 'is-contain-mode' : 'is-cover-mode'}`}
             loading={isAboveFold ? "eager" : "lazy"}
             fetchPriority={isAboveFold ? "high" : "auto"}
-            decoding={isAboveFold ? "sync" : "async"}
+            decoding="async"
             width="220"
             height="220"
             onLoad={handleImageLoad}
@@ -315,26 +340,8 @@ export const ProductCard = memo(({ product, index = 0 }) => {
         {/* Divider */}
         <div className="uc-card-divider" />
 
-        {/* Quick Actions Bar (Compare, Share, Wishlist) — cleanly aligned, never overlaps image */}
+        {/* Quick Actions Bar (Share, Wishlist) — cleanly aligned, never overlaps image */}
         <div className="uc-card-quick-actions" role="group" aria-label="Product quick actions">
-          <button
-            type="button"
-            className={`uc-action-pill uc-compare-btn ${isInCompare(product.id) ? 'is-active' : ''}`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              toggleCompare(product);
-            }}
-            title={isInCompare(product.id) ? 'Remove from comparison' : 'Compare product'}
-            aria-pressed={isInCompare(product.id)}
-            aria-label={isInCompare(product.id) ? `Remove ${translatedName} from comparison` : `Compare ${translatedName}`}
-          >
-            {isInCompare(product.id) ? (
-              <Check size={15} color="#ffffff" strokeWidth={2.75} aria-hidden="true" />
-            ) : (
-              <ArrowLeftRight size={15} color="#0f766e" strokeWidth={2.2} aria-hidden="true" />
-            )}
-          </button>
 
           <button
             type="button"

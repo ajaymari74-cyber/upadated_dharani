@@ -1617,7 +1617,7 @@
   }
 
   .checkout-page-wrapper {
-    padding-top: 160px;
+    padding-top: 110px;
     padding-bottom: 200px;
   }
 
@@ -2299,3 +2299,17 @@
   }
 }
 
+/* Delivery address: keep the location icon on the same line as "House No..." (top-left of the textarea) */
+.input-with-icon.input-with-icon-textarea {
+  align-items: flex-start;
+}
+
+.input-with-icon.input-with-icon-textarea .input-icon {
+  top: 17px;
+}
+
+@media (max-width: 768px) {
+  .input-with-icon.input-with-icon-textarea .input-icon {
+    top: 13px;
+  }
+}

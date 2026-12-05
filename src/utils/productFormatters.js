@@ -1,7 +1,7 @@
 /**
  * productFormatters.js
  * Utility functions for pack size normalization, variation formatting,
- * and description sanitization for Dharani Herbals products.
+ * and description sanitization for Dharani Herbbals products.
  */
 
 import { getProductVariations, getDefaultVariation } from '../data/productVariationsData.js';
@@ -104,7 +104,7 @@ export function formatProductPackSize(product) {
   const unitUpper = unit.toUpperCase();
 
   // 8. Handle demonstrably incorrect 'mg' on retail consumer food/herbal packs
-  // In Dharani Herbals catalog, powders, health mixes, halwas, dals, and homa draviyangal
+  // In Dharani Herbbals catalog, powders, health mixes, halwas, dals, and homa draviyangal
   // are packaged in grams, never in milligrams.
   if (unitUpper === 'MG') {
     // Decimal kg entered as mg (e.g. 0.200 mg -> 200 g, 0.050 mg -> 50 g, 0.250 mg -> 250 g, 0.500 mg -> 500 g)
@@ -475,13 +475,13 @@ export function getProductFallbackImage(name, id) {
   }
 
   // 2. Oils & Soups
-  if (numId === 1394 || numId === 1243 || n.includes('wild turmeric') || n.includes('kasthuri manjal') || n.includes('turmeric') || n.includes('manjal jar')) {
+  if (numId === 1394 || numId === 1243 || n.includes('wild turmeric') || n.includes('kasthuri manjal') || n.includes('manjal jar')) {
     return 'https://vedanmart.com/images/Body%20Gallery/KASTHURI%20MANJAL.jpeg';
   }
-  if (numId === 1469 || n.includes('red sandal')) {
+  if (numId === 1469) {
     return 'https://vedanmart.com/images/Skin/Facepack%20powder%20Jar.jpg';
   }
-  if (numId === 1463 || n.includes('rose water')) {
+  if (numId === 1463) {
     return 'https://vedanmart.com/images/Skin/Facepack%20powder%20Jar.jpg';
   }
   if (numId === 1470 || n.includes('nilavaarai') || n.includes('nilavarai')) {
@@ -501,13 +501,10 @@ export function getProductFallbackImage(name, id) {
   if (n.includes('mudakkatran pickle') || n.includes('mudakkathan pickle')) {
     return 'https://vedanmart.com/images/Food/MUTTAKATRAN%20SADA%20POWDER%20JAR.jpg';
   }
-  if (n.includes('vazhaithandu') || n.includes('vazhai poo') || n.includes('mixed fruit jam')) {
-    return 'https://vedanmart.com/images/Food/PIRANDAI%20PICKLE.jpeg';
-  }
   if (n.includes('sundaikkai') || n.includes('curry leaf thokku') || n.includes('curry leaf sada') || n.includes('puthina thokku')) {
     return 'https://vedanmart.com/images/Food/CURRYLEAF%20Gravy%20JAR.jpg';
   }
-  if (n.includes('pirandai pickle') || n.includes('pickle') || n.includes('oorukai') || n.includes('thokku')) {
+  if (n.includes('pirandai pickle')) {
     return 'https://vedanmart.com/images/Food/PIRANDAI%20PICKLE.jpeg';
   }
 
@@ -551,7 +548,7 @@ export function getProductFallbackImage(name, id) {
   if (n.includes('aloe vera powder')) {
     return 'https://vedanmart.com/images/Body/ALOE%20VERA%20POWDER.jpg';
   }
-  if (n.includes('paruppu podi') || n.includes('paruppu')) {
+  if (n.includes('paruppu podi')) {
     return 'https://vedanmart.com/images/Food/PARUPPU%20DOSAI%20MIX.jpg';
   }
   if (n.includes('maa leaf') || n.includes('mango leaf')) {
@@ -581,7 +578,7 @@ export function getProductFallbackImage(name, id) {
   if (n.includes('aali vithai') || n.includes('flaxseed')) {
     return 'https://vedanmart.com/images/Health%20&%20Wellness/Jamun%20Seed%20Powder%20(JAR).jpg';
   }
-  if (n.includes('chemparuthi ilai') || n.includes('chemparuthi poo') || n.includes('hibiscus')) {
+  if (n.includes('chemparuthi ilai') || n.includes('chemparuthi poo') || n.includes('hibiscus powder') || n.includes('hibiscus flower')) {
     return 'https://vedanmart.com/images/Body/HIBISCUS%20FLOWER%20POWDER.jpeg';
   }
   if (n.includes('karuveppilai') || n.includes('curry leaf')) {
@@ -684,7 +681,27 @@ export function consolidateProducts(list) {
 
   const consolidated = [];
 
-  groupMap.forEach((items) => {
+  // Items that share a canonical key are pack-size variants of ONE product (e.g. 300 ml / 500 ml).
+  // But two items with the SAME pack size (e.g. "Multani Mitti PO 100 g" and "Multani Mitti JAR 100 g")
+  // are different products - merging them used to silently drop one of them (the Jar disappeared).
+  // So every group is split into sets that contain at most one item per pack size.
+  const mergeSets = [];
+  groupMap.forEach((groupItems) => {
+    const sets = [];
+    groupItems.forEach((item) => {
+      const label = String(formatProductPackSize(item) || '').trim().toLowerCase() || `__id_${item.id}`;
+      let target = sets.find((st) => !st.labels.has(label));
+      if (!target) {
+        target = { labels: new Set(), items: [] };
+        sets.push(target);
+      }
+      target.labels.add(label);
+      target.items.push(item);
+    });
+    sets.forEach((st) => mergeSets.push(st.items));
+  });
+
+  mergeSets.forEach((items) => {
     if (items.length === 1) {
       const single = { ...items[0] };
       const fallbackImg = getProductFallbackImage(single.name, single.id);
@@ -703,6 +720,9 @@ export function consolidateProducts(list) {
     });
 
     const primary = { ...items[0] };
+    primary.search_aliases = Array.from(new Set(
+      items.flatMap((it) => [it.raw_name, it.name, it.tamil_name, it.raw_tamil_name]).filter(Boolean)
+    ));
     const combinedVariations = [];
 
     items.forEach((item, idx) => {
@@ -776,4 +796,3 @@ export function consolidateProducts(list) {
 
   return consolidated;
 }
-

@@ -40,7 +40,6 @@ const Cart = lazy(() => import('./pages/Cart'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const Terms = lazy(() => import('./pages/Terms'));
 const Faq = lazy(() => import('./pages/Faq'));
-const Compare = lazy(() => import('./pages/Compare'));
 const BundleLanding = lazy(() => import('./pages/BundleLanding'));
 const ProductAdLanding = lazy(() => import('./pages/ProductAdLanding'));
 const ComboOffersSection = lazy(() => import('./components/ComboOffersSection'));
@@ -52,7 +51,6 @@ import './pages/Shop.css'; // Reuse shop styles for grid
 import CategoryStrip from './components/CategoryStrip';
 import BrandsSlider from './components/BrandsSlider';
 import FloatingSocials from './components/FloatingSocials';
-import CompareTray from './components/CompareTray';
 
 const ShoppableVideos = lazy(() => import('./components/ShoppableVideos'));
 const GoogleReviews = lazy(() => import('./components/GoogleReviews'));
@@ -205,7 +203,12 @@ function Home() {
       const mostLovedUrl = 'https://dharaniherbbals.in/herbal/most-loved/';
 
       const applyData = (rawList) => {
-        if (!Array.isArray(rawList) || rawList.length === 0) return;
+        if (!Array.isArray(rawList)) return;
+        if (rawList.length === 0) {
+          setFeaturedProducts([]);
+          try { sessionStorage.removeItem('dharani_most_loved_live_mem'); } catch (e) {}
+          return;
+        }
         const mappedData = rawList.map(p => {
           const displayName = formatProductDisplayName(p.name);
           const displayTamilName = formatProductDisplayName(p.tamil_name || p.name);
@@ -222,7 +225,7 @@ function Home() {
 
           return {
             id: p.id,
-            brand: p.brand || 'Dharani Herbals',
+            brand: p.brand || 'Dharani Herbbals',
             brand_id: p.brand_id || null,
             name: displayName,
             raw_name: p.name,
@@ -264,8 +267,8 @@ function Home() {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           const rawList = Array.isArray(data) ? data : (data.data || data.results || []);
-          if (Array.isArray(rawList) && rawList.length > 0) return rawList;
-          throw new Error('Empty');
+          if (Array.isArray(rawList)) return rawList;
+          throw new Error('Invalid response');
         } catch (e) {
           clearTimeout(timeoutId);
           throw e;
@@ -299,12 +302,12 @@ try {
   return (
     <div style={{ width: '100%' }}>
       <SeoHead
-        title="Dharani Herbals | Authentic Siddha & Herbal Products"
-        description="Discover 100% authentic South Indian herbal products, botanical hair care, natural skincare, and traditional wellness formulations from Dharani Herbals."
+        title="Dharani Herbbals | Authentic Siddha & Herbal Products"
+        description="Discover 100% authentic South Indian herbal products, botanical hair care, natural skincare, and traditional wellness formulations from Dharani Herbbals."
         canonicalUrl="https://www.dharaniherbbals.in/"
         openGraph={{
-          title: "Dharani Herbals | Authentic Siddha & Herbal Products",
-          description: "Discover 100% authentic South Indian herbal products, botanical hair care, natural skincare, and traditional wellness formulations from Dharani Herbals.",
+          title: "Dharani Herbbals | Authentic Siddha & Herbal Products",
+          description: "Discover 100% authentic South Indian herbal products, botanical hair care, natural skincare, and traditional wellness formulations from Dharani Herbbals.",
           url: "https://www.dharaniherbbals.in/",
           image: "https://www.dharaniherbbals.in/logo.png",
           type: "website"
@@ -381,7 +384,13 @@ try {
           </div>
 
           {/* Bento Grid Ads Section */}
-          <div className="reveal bento-header with-margin-top">
+          <div
+            className="reveal bento-header with-margin-top"
+            style={{
+              background: 'linear-gradient(135deg, rgba(74,222,128,0.2) 0%, rgba(34,197,94,0.1) 100%)',
+              borderColor: 'rgba(74,222,128,0.3)'
+            }}
+          >
             {/* Decorative background blob */}
             <div className="bento-header-blob left"></div>
 
@@ -448,15 +457,89 @@ function LoginRouteHandler() {
   return <Navigate to="/profile" replace />;
 }
 
+// Scroll position of every history entry (key = react-router location.key)
+const savedScrollPositions = new Map();
+
+/**
+ * Scroll behaviour like a native app:
+ *  - opening a new page  -> starts at the top
+ *  - Back / Forward      -> returns to EXACTLY where the person was on that page
+ *
+ * The browser's own restoration is unreliable here because pages and products load asynchronously
+ * (the page is still short when the browser restores, so it jumps to the bottom). We restore it
+ * ourselves and wait until the page is tall enough.
+ */
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const location = useLocation();
   const navType = useNavigationType();
+  const previousPathRef = useRef(location.pathname);
 
   useEffect(() => {
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+  }, []);
+
+  // Remember the scroll position of the page we are on
+  useEffect(() => {
+    const key = location.key || 'default';
+    let cancelled = false;
+    let ticking = false;
+    const save = () => { if (!cancelled) savedScrollPositions.set(key, window.scrollY); };
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => { save(); ticking = false; });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('popstate', save);
+    document.addEventListener('click', save, true);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('popstate', save);
+      document.removeEventListener('click', save, true);
+    };
+  }, [location.key]);
+
+  // Apply the right scroll for the page we just arrived on
+  useEffect(() => {
+    const pathChanged = previousPathRef.current !== location.pathname;
+    previousPathRef.current = location.pathname;
+
     if (navType !== 'POP') {
-      window.scrollTo(0, 0);
+      // New page -> top (but not when only the filter / query of the same page changed)
+      if (pathChanged) window.scrollTo(0, 0);
+      return undefined;
     }
-  }, [pathname, navType]);
+
+    // Back / Forward -> restore the saved position, waiting until the page is tall enough
+    const target = savedScrollPositions.get(location.key || 'default') || 0;
+    window.scrollTo(0, 0);
+    if (target <= 0) return undefined;
+
+    let stopped = false;
+    let tries = 0;
+    const stop = () => { stopped = true; };
+    window.addEventListener('wheel', stop, { passive: true, once: true });
+    window.addEventListener('touchstart', stop, { passive: true, once: true });
+
+    const attempt = () => {
+      if (stopped) return;
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (maxY >= target - 2 || tries >= 50) {
+        window.scrollTo({ top: Math.min(target, maxY), behavior: 'instant' });
+        return;
+      }
+      tries += 1;
+      setTimeout(attempt, 60);
+    };
+    attempt();
+
+    return () => {
+      stopped = true;
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+    };
+  }, [location.key, location.pathname, navType]);
 
   return null;
 }
@@ -497,7 +580,6 @@ function AppContent() {
       )}
       <GlobalToast />
       <WishlistToastNotification />
-      {!isAdminRoute && !isAdRoute && <CompareTray />}
       <main className="main-content" style={isAdminRoute || isAdRoute ? { padding: 0 } : {}}>
         <RouteErrorBoundary>
           <Suspense
@@ -540,7 +622,6 @@ function AppContent() {
               <Route path="/cancellation" element={<PrivacyPolicy initialTab="cancellation" />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="/terms-and-conditions" element={<Terms />} />
-              <Route path="/compare" element={<Compare />} />
               <Route path="/faqs" element={<Faq />} />
               <Route path="/faq" element={<Faq />} />
               <Route path="/help" element={<Faq />} />

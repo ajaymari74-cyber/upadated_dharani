@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, useDeferredValue } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Search, User, ShoppingBag, X, Home, Info, Phone, Heart, Clock, Package, MapPin, RefreshCw, LogOut, ChevronDown } from 'lucide-react';
 import { useCart } from '../context/CartContext';
@@ -10,7 +10,7 @@ import confetti from 'canvas-confetti';
 import BrandLogoVideo from './BrandLogoVideo';
 import { showAppToast } from './GlobalToast';
 import { useMobileNavScroll } from '../context/MobileNavScrollContext';
-import dharaniLeafLogo from '../assets/dharani_logo_leaf.png';
+import { searchProducts } from '../utils/searchHelper';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -39,19 +39,14 @@ export default function Navbar() {
   const wishlistCount = wishlist.length;
   const location = useLocation();
 
+  // Suggestions are computed from a deferred copy of the text, so typing never lags behind
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const visibleProducts = useMemo(() => {
-    if (!searchQuery || !searchQuery.trim()) return [];
-    const query = searchQuery.toLowerCase().trim();
-    const matches = [];
-    for (let i = 0; i < products.length; i++) {
-      const p = products[i];
-      if (p.name && p.name.toLowerCase().includes(query)) {
-        matches.push(p);
-        if (matches.length >= 3) break;
-      }
-    }
-    return matches;
-  }, [products, searchQuery]);
+    if (!deferredSearchQuery || !deferredSearchQuery.trim()) return [];
+    return searchProducts(products, deferredSearchQuery).slice(0, 6);
+  }, [products, deferredSearchQuery]);
+
+
 
   const rafIdRef = useRef(null);
   const handleScroll = useCallback(() => {
@@ -166,8 +161,36 @@ export default function Navbar() {
     setActiveIndex(-1);
   };
 
-  // Called when user clicks a recent search keyword
+  // Finds the product a search keyword points to: exact name match first, otherwise the best search result
+  const findProductForKeyword = (keyword) => {
+    const q = (keyword || '').trim().toLowerCase();
+    if (!q || !products || products.length === 0) return null;
+    const exact = products.find(p => (p.name || '').trim().toLowerCase() === q);
+    if (exact) return exact;
+    const results = searchProducts(products, keyword);
+    return results && results.length > 0 ? results[0] : null;
+  };
+
+  // Opens the product detail page and tidies up the search box
+  const goToProduct = (product, keyword) => {
+    saveSearch(keyword || product.name);
+    setShowSuggestions(false);
+    setSearchQuery('');
+    setActiveIndex(-1);
+    if (typeof document !== 'undefined' && document.activeElement && document.activeElement.blur) {
+      document.activeElement.blur();
+    }
+    navigate(`/product/${product.id}`);
+  };
+
+  // Called when user clicks a recent search keyword -> go straight to that product's detail page
   const handleRecentClick = (keyword) => {
+    const product = findProductForKeyword(keyword);
+    if (product) {
+      goToProduct(product, keyword);
+      return;
+    }
+    // No matching product found: fall back to showing the suggestions for that keyword
     setSearchQuery(keyword);
     setShowSuggestions(true);
     saveSearch(keyword);
@@ -208,15 +231,44 @@ export default function Navbar() {
           handleProductClick(p.name);
           navigate(`/product/${p.id}`);
         } else if (searchQuery.trim()) {
-          saveSearch(searchQuery.trim());
+          const match = findProductForKeyword(searchQuery);
+          if (match) {
+            goToProduct(match, searchQuery.trim());
+          } else {
+            saveSearch(searchQuery.trim());
+          }
         }
       } else if (e.key === 'Escape') {
         setShowSuggestions(false);
         setActiveIndex(-1);
       }
     } else {
-      // Recent searches: Enter on focused keyword
-      if (e.key === 'Escape') {
+      // Recent searches: Down/Up arrows move the highlight, Enter opens the highlighted item
+      const total = recentSearches.length;
+      if (e.key === 'ArrowDown' && total > 0) {
+        e.preventDefault();
+        setActiveIndex(prev => {
+          const next = prev < total - 1 ? prev + 1 : 0;
+          setTimeout(() => {
+            const el = suggestionsRef.current?.querySelector(`[data-idx="${next}"]`);
+            el?.scrollIntoView({ block: 'nearest' });
+          }, 0);
+          return next;
+        });
+      } else if (e.key === 'ArrowUp' && total > 0) {
+        e.preventDefault();
+        setActiveIndex(prev => {
+          const next = prev > 0 ? prev - 1 : total - 1;
+          setTimeout(() => {
+            const el = suggestionsRef.current?.querySelector(`[data-idx="${next}"]`);
+            el?.scrollIntoView({ block: 'nearest' });
+          }, 0);
+          return next;
+        });
+      } else if (e.key === 'Enter' && activeIndex >= 0 && recentSearches[activeIndex]) {
+        e.preventDefault();
+        handleRecentClick(recentSearches[activeIndex]);
+      } else if (e.key === 'Escape') {
         setShowSuggestions(false);
         setActiveIndex(-1);
       }
@@ -261,7 +313,7 @@ export default function Navbar() {
     // Focused, empty query: show recent searches
     if (recentSearches.length === 0) return null;
     return (
-      <div className="search-suggestions-dropdown">
+      <div className="search-suggestions-dropdown" ref={suggestionsRef}>
         <div className="recent-searches-header">
           <span className="recent-searches-label">Recent Searches</span>
           <button className="recent-searches-clear" onClick={clearRecentSearches}>Clear All</button>
@@ -269,7 +321,9 @@ export default function Navbar() {
         {recentSearches.map((kw, i) => (
           <button
             key={i}
-            className="search-suggestion-item recent-search-item"
+            type="button"
+            data-idx={i}
+            className={`search-suggestion-item recent-search-item${activeIndex === i ? ' search-suggestion-active' : ''}`}
             onClick={() => handleRecentClick(kw)}
           >
             <Clock size={15} className="recent-search-icon" />
@@ -349,6 +403,10 @@ export default function Navbar() {
               onChange={(e) => { setSearchQuery(e.target.value); setShowSuggestions(true); setActiveIndex(-1); }}
               onFocus={() => setShowSuggestions(true)}
               onKeyDown={handleSearchKeyDown}
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
+              autoComplete="off"
               aria-autocomplete="list"
               aria-expanded={showSuggestions}
               role="combobox"
@@ -466,6 +524,10 @@ export default function Navbar() {
               onChange={(e) => { setSearchQuery(e.target.value); setShowSuggestions(true); setActiveIndex(-1); }}
               onFocus={() => setShowSuggestions(true)}
               onKeyDown={handleSearchKeyDown}
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
+              autoComplete="off"
               aria-autocomplete="list"
               aria-expanded={showSuggestions}
               role="combobox"
@@ -503,6 +565,10 @@ export default function Navbar() {
               onChange={(e) => { setSearchQuery(e.target.value); setShowSuggestions(true); setActiveIndex(-1); }}
               onFocus={() => setShowSuggestions(true)}
               onKeyDown={handleSearchKeyDown}
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
+              autoComplete="off"
               aria-autocomplete="list"
               aria-expanded={showSuggestions}
               role="combobox"
@@ -510,21 +576,6 @@ export default function Navbar() {
             {renderDropdown()}
           </div>
 
-          {/* Right corner: The supplied image/logo */}
-          <div 
-            className="mobile-scroll-logo-wrap" 
-            onClick={() => navigate('/')} 
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/'); }}
-            role="button" 
-            tabIndex={0} 
-            aria-label="Dharani Herbals Home"
-          >
-            <img 
-              src={dharaniLeafLogo} 
-              alt="Dharani Herbals Logo" 
-              className="mobile-scroll-logo-img" 
-            />
-          </div>
         </div>
       </div>
       
@@ -538,7 +589,7 @@ export default function Navbar() {
             <BrandLogoVideo variant="mobile-nav" />
             <div className="brand-text-logo">
               <div className="brand-text-line1">Dharani</div>
-              <div className="brand-text-line2">Herbals<span className="brand-reg">®</span></div>
+              <div className="brand-text-line2">Herbbals<span className="brand-reg">®</span></div>
             </div>
           </div>
           <button className="close-drawer-btn" onClick={toggleMobileMenu}>

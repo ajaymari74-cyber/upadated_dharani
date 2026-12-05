@@ -8,6 +8,7 @@ import { API_BASE_URL } from '../services/api';
 import SeoHead from '../components/SeoHead';
 import { formatVariationLabel, formatProductPackSize, formatProductDisplayName, formatCurrency } from '../utils/productFormatters';
 import './Checkout.css';
+import { capitalizeFirstLetter, digitsOnly } from '../utils/inputHelpers';
 
 const INDIAN_STATES = [
   "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
@@ -446,7 +447,11 @@ useEffect(() => {
 }, [activeStep]);
 
   const handleInputChange = (e) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
+    if (name === 'full_name') value = capitalizeFirstLetter(value);       // first letter always uppercase
+    else if (name === 'phone') value = digitsOnly(value, 10);              // phone: 10 digits only
+    else if (name === 'pincode') value = digitsOnly(value, 6);             // PIN code: 6 digits only
     setFormData({ ...formData, [name]: value });
     if (name === 'state') {
       refreshCart({ state: value });
@@ -1239,11 +1244,11 @@ const stateSuggestions = getStateSuggestions(
   return (
     <div className="checkout-page-wrapper">
       <SeoHead
-        title="Secure Checkout | Dharani Herbals"
+        title="Secure Checkout | Dharani Herbbals"
         description="Complete your order securely with encrypted checkout, safe payment options, and express delivery across India."
         canonicalUrl="https://www.dharaniherbbals.in/checkout"
         openGraph={{
-          title: "Secure Checkout | Dharani Herbals",
+          title: "Secure Checkout | Dharani Herbbals",
           description: "Complete your order securely with encrypted checkout, safe payment options, and express delivery across India.",
           url: "https://www.dharaniherbbals.in/checkout",
           image: "https://www.dharaniherbbals.in/logo.png",
@@ -1302,7 +1307,7 @@ const stateSuggestions = getStateSuggestions(
                     <p className="modern-contact-subtitle" style={{ marginBottom: '20px' }}>We'll use this to send you order updates and receipts.</p>
                     <div className="modern-floating-form">
                       <div className="modern-input-group">
-                        <input type="text" id="guest-name" value={guestInfo.name} onChange={(e) => setGuestInfo({ ...guestInfo, name: e.target.value })} className="modern-floating-input" placeholder=" " />
+                        <input type="text" id="guest-name" value={guestInfo.name} onChange={(e) => setGuestInfo({ ...guestInfo, name: capitalizeFirstLetter(e.target.value) })} className="modern-floating-input" placeholder=" " />
                         <label htmlFor="guest-name" className="modern-floating-label">Full Name</label>
                       </div>
                       <div className="modern-input-group">
@@ -1577,7 +1582,7 @@ const stateSuggestions = getStateSuggestions(
                         <label>Phone Number</label>
                         <div className="input-with-icon">
                           <Phone size={18} className="input-icon" />
-                          <input type="tel" name="phone" value={formData.phone} onChange={handleInputChange} required placeholder="10-digit mobile number" />
+                          <input type="tel" name="phone" value={formData.phone} onChange={handleInputChange} required placeholder="10-digit mobile number" maxLength={10} inputMode="numeric" />
                         </div>
                       </div>
 
@@ -1600,11 +1605,11 @@ const stateSuggestions = getStateSuggestions(
                         <div className="location-prompt-section">
                           <button type="button" className="btn-get-location-large" onClick={handleGetLocation} disabled={fetchingLocation}>
                             {fetchingLocation ? <Loader2 size={20} className="spinner" /> : <Navigation size={20} />}
-                            {fetchingLocation ? 'Locating your address...' : 'Use my Current Location'}
+                            {fetchingLocation ? 'Locating your address...' : 'Use My Current Location'}
                           </button>
                           <div className="location-divider"><span>OR</span></div>
                           <button type="button" className="btn-manual-address" onClick={() => { setShowFullAddressForm(true); setIsManualEntry(true); }}>
-                            Enter address manually
+                            Enter Address Manually
                           </button>
                         </div>
                       ) : (
@@ -1619,7 +1624,7 @@ const stateSuggestions = getStateSuggestions(
                                 </button>
                               )}
                             </div>
-                            <div className="input-with-icon">
+                            <div className="input-with-icon input-with-icon-textarea">
                               <MapPin size={18} className="input-icon" />
                               <textarea name="address" value={formData.address} onChange={handleInputChange} required placeholder="House No, Building, Street Area" rows="3" />
                             </div>
@@ -1676,7 +1681,7 @@ const stateSuggestions = getStateSuggestions(
 
                           <div className="form-group half-width">
                             <label>PIN Code</label>
-                            <input type="text" name="pincode" value={formData.pincode} onChange={handleInputChange} required placeholder="e.g. 600001" />
+                            <input type="text" name="pincode" value={formData.pincode} onChange={handleInputChange} required placeholder="e.g. 600001" maxLength={6} inputMode="numeric" />
                           </div>
 
                           <button type="submit" className="modern-btn-save" disabled={loading} style={{ width: 'auto', padding: '16px 32px' }}>

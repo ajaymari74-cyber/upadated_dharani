@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { User, Mail, Phone, Package, Heart, LogOut, ChevronRight, Image as ImageIcon, MapPin, Plus, Trash2, ChevronDown, Calendar, ShoppingCart } from 'lucide-react';
+import { User, Mail, Phone, Package, Heart, LogOut, ChevronRight, Image as ImageIcon, MapPin, Plus, Trash2, ChevronDown, Calendar, ShoppingCart, ShieldCheck, Leaf, X, AlertCircle } from 'lucide-react';
 import { useProducts } from '../context/ProductsContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -10,6 +10,7 @@ import UsageCalendar from '../components/UsageCalendar';
 import { API_BASE_URL, getMyOrdersUrl } from '../services/api';
 import { showAppToast } from '../components/GlobalToast';
 import { formatProductDisplayName, formatCurrency, formatProductPackSize } from '../utils/productFormatters';
+import { capitalizeFirstLetter, digitsOnly } from '../utils/inputHelpers';
 import './Profile.css';
 
 const INDIAN_STATES = [
@@ -50,6 +51,9 @@ export default function Profile() {
   const [mobileResendTimer, setMobileResendTimer] = useState(0);
   const mobileResendRef = useRef(null);
   const [addressToDelete, setAddressToDelete] = useState(null);
+  const [orderToCancel, setOrderToCancel] = useState(null);
+  const [cancellingOrder, setCancellingOrder] = useState(false);
+  const [cancelFailedOrder, setCancelFailedOrder] = useState(null); // order id whose cancellation failed
   const [deletingAddressId, setDeletingAddressId] = useState(null);
   const [isStateDropdownOpen, setIsStateDropdownOpen] = useState(false);
   const [addressFormData, setAddressFormData] = useState({
@@ -603,31 +607,67 @@ export default function Profile() {
     }
   };
 
-  const handleCancelOrder = async (orderId) => {
-    if (!window.confirm("Are you sure you want to cancel this order? If you have paid, a refund will be initiated.")) return;
+  useEffect(() => {
+    if (!orderToCancel && !cancelFailedOrder) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || cancellingOrder) return;
+      setOrderToCancel(null);
+      setCancelFailedOrder(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [orderToCancel, cancelFailedOrder, cancellingOrder]);
+
+  // Opens the custom "Saying Goodbye to This Order?" popup
+  const handleCancelOrder = (orderId) => {
+    setOrderToCancel(orderId);
+  };
+
+  const closeCancelPopup = () => {
+    if (cancellingOrder) return;
+    setOrderToCancel(null);
+  };
+
+  // Sends the cancel / refund request. Used by "Yes, Cancel My Order" and by "Try Again".
+  const runCancelOrder = async (orderId) => {
+    if (!orderId || cancellingOrder) return;
+    setCancellingOrder(true);
 
     try {
       const res = await fetch(`${API_BASE_URL}/paytm/refund/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-                    'ngrok-skip-browser-warning': 'true'
+          'ngrok-skip-browser-warning': 'true'
         },
         body: JSON.stringify({ order_id: orderId })
       });
       const data = await res.json();
 
       if (res.ok && data.success) {
-        alert("Order cancelled successfully. " + (data.message || ""));
+        setCancelFailedOrder(null);
+        showAppToast('Order cancelled successfully. ' + (data.message || ''));
         // Update local order status to 'Cancelled'
-        setOrders(orders.map(o => o.order_id === orderId ? { ...o, status: 'Cancelled' } : o));
+        setOrders(prev => prev.map(o => o.order_id === orderId ? { ...o, status: 'Cancelled' } : o));
       } else {
-        alert("Failed to cancel order: " + (data.message || data.error || "Please try again."));
+        console.warn('Cancel order failed:', data.message || data.error);
+        setCancelFailedOrder(orderId); // opens the "Unable to Cancel Your Order" popup
       }
     } catch (err) {
       console.error(err);
-      alert("Network error while trying to cancel order.");
+      setCancelFailedOrder(orderId);
+    } finally {
+      setCancellingOrder(false);
+      setOrderToCancel(null);
     }
+  };
+
+  // Runs only after the user clicks "Yes, Cancel My Order"
+  const confirmCancelOrder = () => runCancelOrder(orderToCancel);
+
+  const closeCancelFailedPopup = () => {
+    if (cancellingOrder) return;
+    setCancelFailedOrder(null);
   };
 
   const handleEditAddress = (addr) => {
@@ -804,19 +844,20 @@ export default function Profile() {
           {activeTab === 'account' && (
             <>
               <div className="profile-content-header">
-                <h1>Account Details</h1>
-                <p>Manage your personal information and preferences.</p>
+                <h1>{isEditingProfile ? 'Edit Profile' : 'Account Details'}</h1>
+                <p>{isEditingProfile ? 'Keep your personal information up to date.' : 'Manage your personal information and preferences.'}</p>
               </div>
 
               {isEditingProfile ? (
                 <>
-                  <form className="address-form" onSubmit={handleEditProfileSubmit}>
+                  <form className="address-form themed-form" onSubmit={handleEditProfileSubmit}>
                     <div className="form-group">
                       <label>Full Name</label>
                       <input
                         type="text"
+                        placeholder="Enter your full name"
                         value={profileFormData.name}
-                        onChange={(e) => setProfileFormData({ ...profileFormData, name: e.target.value })}
+                        onChange={(e) => setProfileFormData({ ...profileFormData, name: capitalizeFirstLetter(e.target.value) })}
                         required
                       />
                     </div>
@@ -824,6 +865,7 @@ export default function Profile() {
                       <label>Email Address</label>
                       <input
                         type="email"
+                        placeholder="Enter your email address"
                         value={profileFormData.email}
                         onChange={(e) => setProfileFormData({ ...profileFormData, email: e.target.value })}
                         required
@@ -834,7 +876,7 @@ export default function Profile() {
                       <input
                         type="tel"
                         maxLength={10}
-                        placeholder="Enter 10-digit mobile number"
+                        placeholder="Enter your 10-digit mobile number"
                         value={profileFormData.mobile}
                         onChange={(e) =>
                           setProfileFormData({
@@ -1007,24 +1049,24 @@ export default function Profile() {
 
               {showAddressForm ? (
                 <div className="address-form-container fade-in">
-                  <h3 style={{ marginBottom: '20px' }}>{addressFormData.id ? 'Edit Address' : 'Add New Address'}</h3>
-                  <form className="address-form" onSubmit={handleAddressSubmit}>
+                  <h3 className="address-form-title">{addressFormData.id ? 'Edit Address' : 'Add New Address'}</h3>
+                  <form className="address-form themed-form" onSubmit={handleAddressSubmit}>
                     <div className="form-group">
                       <label>Full Name</label>
-                      <input type="text" value={addressFormData.full_name} onChange={(e) => setAddressFormData({ ...addressFormData, full_name: e.target.value })} required placeholder="Enter name" />
+                      <input type="text" value={addressFormData.full_name} onChange={(e) => setAddressFormData({ ...addressFormData, full_name: capitalizeFirstLetter(e.target.value) })} required placeholder="Enter your full name" />
                     </div>
                     <div className="form-group">
                       <label>Phone Number</label>
-                      <input type="tel" value={addressFormData.phone} onChange={(e) => setAddressFormData({ ...addressFormData, phone: e.target.value })} required placeholder="10-digit mobile number" />
+                      <input type="tel" inputMode="numeric" maxLength={10} value={addressFormData.phone} onChange={(e) => setAddressFormData({ ...addressFormData, phone: digitsOnly(e.target.value, 10) })} required placeholder="Enter your 10-digit mobile number" />
                     </div>
                     <div className="form-group">
-                      <label>Address (House No, Building, Street)</label>
-                      <textarea value={addressFormData.address} onChange={(e) => setAddressFormData({ ...addressFormData, address: e.target.value })} required placeholder="Full address" rows="3" />
+                      <label>Address (House No., Building, Street)</label>
+                      <textarea value={addressFormData.address} onChange={(e) => setAddressFormData({ ...addressFormData, address: e.target.value })} required placeholder="Enter your complete address" rows="3" />
                     </div>
                     <div className="form-row">
                       <div className="form-group">
                         <label>City</label>
-                        <input type="text" value={addressFormData.city} onChange={(e) => setAddressFormData({ ...addressFormData, city: e.target.value })} required placeholder="City" />
+                        <input type="text" value={addressFormData.city} onChange={(e) => setAddressFormData({ ...addressFormData, city: e.target.value })} required placeholder="Enter city" />
                       </div>
                       <div className="form-group relative">
                         <label>State</label>
@@ -1099,9 +1141,9 @@ export default function Profile() {
                         )}
                       </div>
                     </div>
-                    <div className="form-group" style={{ width: 'calc(50% - 10px)' }}>
+                    <div className="form-group">
                       <label>PIN Code</label>
-                      <input type="text" value={addressFormData.pincode} onChange={(e) => setAddressFormData({ ...addressFormData, pincode: e.target.value })} required placeholder="PIN Code" />
+                      <input type="text" inputMode="numeric" maxLength={6} value={addressFormData.pincode} onChange={(e) => setAddressFormData({ ...addressFormData, pincode: digitsOnly(e.target.value, 6) })} required placeholder="Enter 6-digit PIN code" />
                     </div>
                     <div className="address-form-actions">
                       <button type="button" className="btn-cancel" onClick={() => setShowAddressForm(false)}>Cancel</button>
@@ -1177,6 +1219,126 @@ export default function Profile() {
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {orderToCancel && (
+            <div className="cancel-order-overlay" onClick={closeCancelPopup}>
+              <div
+                className="cancel-order-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="cancel-order-title"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Decorative leaves (top-left) */}
+                <svg className="cancel-order-leaves" viewBox="0 0 90 90" aria-hidden="true">
+                  <path d="M6 70 C 6 40, 28 18, 62 14 C 62 44, 40 66, 6 70 Z" fill="#2f7d4f" />
+                  <path d="M6 70 C 22 52, 38 38, 62 14" stroke="#e8f3e4" strokeWidth="2" fill="none" />
+                  <path d="M2 40 C 2 22, 14 10, 34 6 C 34 24, 22 36, 2 40 Z" fill="#6aa86b" />
+                </svg>
+
+                <button
+                  type="button"
+                  className="cancel-order-close"
+                  onClick={closeCancelPopup}
+                  aria-label="Close"
+                  disabled={cancellingOrder}
+                >
+                  <X size={18} />
+                </button>
+
+                {/* Box illustration */}
+                <div className="cancel-order-art" aria-hidden="true">
+                  <svg viewBox="0 0 160 110" width="150" height="104">
+                    <path d="M18 44 L80 22 L142 44 L80 66 Z" fill="#e9c08a" />
+                    <path d="M18 44 L80 66 L80 100 L18 78 Z" fill="#d4a56a" />
+                    <path d="M142 44 L80 66 L80 100 L142 78 Z" fill="#c8955a" />
+                    <path d="M18 44 L48 33 L110 55 L80 66 Z" fill="#f0cf9e" />
+                    <circle cx="111" cy="78" r="15" fill="#fbf6ea" />
+                    <path d="M104 84 C 104 72, 112 66, 122 66 C 122 77, 115 84, 104 84 Z" fill="#2f7d4f" />
+                    <path d="M104 84 C 110 78, 114 74, 122 66" stroke="#fbf6ea" strokeWidth="1.4" fill="none" />
+                    <path d="M132 20 l6 -8 M142 26 l8 -4 M136 12 l2 -8" stroke="#e0a030" strokeWidth="2.4" strokeLinecap="round" />
+                  </svg>
+                </div>
+
+                <h3 id="cancel-order-title" className="cancel-order-title">Saying Goodbye to This Order?</h3>
+
+                <div className="cancel-order-divider" aria-hidden="true">
+                  <span /><Leaf size={16} /><span />
+                </div>
+
+                <p className="cancel-order-sub">Just a quick confirmation.</p>
+                <p className="cancel-order-text">
+                  You're about to cancel this order. Once cancelled, it cannot be restored.
+                </p>
+
+                <div className="cancel-order-refund">
+                  <span className="cancel-order-refund-icon"><ShieldCheck size={22} /></span>
+                  <span className="cancel-order-refund-bar" aria-hidden="true" />
+                  <p>Already paid? Don't worry. Your refund will be initiated to your original payment method.</p>
+                </div>
+
+                <div className="cancel-order-actions">
+                  <button
+                    type="button"
+                    className="cancel-order-keep"
+                    onClick={closeCancelPopup}
+                    disabled={cancellingOrder}
+                    autoFocus
+                  >
+                    <Package size={18} />
+                    No, I'll Keep It
+                  </button>
+                  <button
+                    type="button"
+                    className="cancel-order-confirm"
+                    onClick={confirmCancelOrder}
+                    disabled={cancellingOrder}
+                  >
+                    <Trash2 size={18} />
+                    {cancellingOrder ? 'Cancelling...' : 'Yes, Cancel My Order'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {cancelFailedOrder && (
+            <div className="cancel-fail-overlay" onClick={closeCancelFailedPopup}>
+              <div
+                className="cancel-fail-modal"
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="cancel-fail-title"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <AlertCircle size={34} strokeWidth={2} className="cancel-fail-icon" aria-hidden="true" />
+                <h3 id="cancel-fail-title" className="cancel-fail-title">Unable to Cancel Your Order</h3>
+                <p className="cancel-fail-sub">Let's Give It Another Try.</p>
+                <p className="cancel-fail-text">
+                  Your order couldn't be cancelled right now. Please try again in a moment.
+                </p>
+                <div className="cancel-fail-actions">
+                  <button
+                    type="button"
+                    className="cancel-fail-retry"
+                    onClick={() => runCancelOrder(cancelFailedOrder)}
+                    disabled={cancellingOrder}
+                    autoFocus
+                  >
+                    {cancellingOrder ? 'Trying...' : 'Try Again'}
+                  </button>
+                  <button
+                    type="button"
+                    className="cancel-fail-close"
+                    onClick={closeCancelFailedPopup}
+                    disabled={cancellingOrder}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

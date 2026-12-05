@@ -1,6 +1,6 @@
 /**
- * Baseline product variations mapping for Dharani Herbals products.
- * Sourced directly from Dharani Herbals CRM / ERP product variations API.
+ * Baseline product variations mapping for Dharani Herbbals products.
+ * Sourced directly from Dharani Herbbals CRM / ERP product variations API.
  */
 export const PRODUCT_VARIATIONS = {
   "1011": [

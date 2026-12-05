@@ -47,24 +47,24 @@ export default function PrivacyPolicy({ initialTab = 'privacy' }) {
   };
 
   const policyTitles = {
-    privacy: 'Privacy Policy | Dharani Herbals',
-    shipping: 'Shipping & Delivery Policy | Dharani Herbals',
-    refunds: 'Refund & Returns Policy | Dharani Herbals',
-    cancellation: 'Order Cancellation Policy | Dharani Herbals',
-    terms: 'Terms of Service | Dharani Herbals'
+    privacy: 'Privacy Policy | Dharani Herbbals',
+    shipping: 'Shipping & Delivery Policy | Dharani Herbbals',
+    refunds: 'Refund & Returns Policy | Dharani Herbbals',
+    cancellation: 'Order Cancellation Policy | Dharani Herbbals',
+    terms: 'Terms of Service | Dharani Herbbals'
   };
-  const activeTitle = policyTitles[activeTab] || 'Policies & Legal | Dharani Herbals';
+  const activeTitle = policyTitles[activeTab] || 'Policies & Legal | Dharani Herbbals';
   const canonicalUrl = `https://www.dharaniherbbals.in/${activeTab === 'privacy' ? 'privacy' : (activeTab === 'refunds' ? 'refund' : activeTab)}`;
 
   return (
     <div className="privacy-policy-page">
       <SeoHead
         title={activeTitle}
-        description="Official Dharani Herbals policies regarding customer privacy, pan-India delivery, order cancellations, and hassle-free returns."
+        description="Official Dharani Herbbals policies regarding customer privacy, pan-India delivery, order cancellations, and hassle-free returns."
         canonicalUrl={canonicalUrl}
         openGraph={{
           title: activeTitle,
-          description: "Official Dharani Herbals policies regarding customer privacy, pan-India delivery, order cancellations, and hassle-free returns.",
+          description: "Official Dharani Herbbals policies regarding customer privacy, pan-India delivery, order cancellations, and hassle-free returns.",
           url: canonicalUrl,
           image: "https://www.dharaniherbbals.in/logo.png",
           type: "website"
@@ -84,11 +84,6 @@ export default function PrivacyPolicy({ initialTab = 'privacy' }) {
           </div>
 
           <h1>{isTamil ? 'உதவி மற்றும் கொள்கை வழிகாட்டி' : 'Customer Care & Policies'}</h1>
-          <p className="effective-date">
-            {isTamil 
-              ? 'வெளிப்படையான ஷிப்பிங், ரீபண்ட் மற்றும் ரகசியத்தன்மைக் கொள்கைகள் • அமலுக்கு வரும் தேதி: ஜூலை 11, 2026'
-              : 'Transparent Shipping, Refund & Privacy Information • Effective Date: July 11, 2026'}
-          </p>
         </div>
       </div>
 
@@ -432,7 +427,7 @@ export default function PrivacyPolicy({ initialTab = 'privacy' }) {
 
                 <div className="workflow-steps">
                   <div className="workflow-step">
-                    <div className="step-circle">1</div>
+                    <div className="step-circle highlight">1</div>
                     <h4>01 – Order Placed</h4>
                     <p>Order confirmation notification through SMS and email.</p>
                   </div>

@@ -95,7 +95,7 @@ export default function SeoHead({
         setMetaTag('property', 'og:image:alt', openGraph.title || title);
       }
       setMetaTag('property', 'og:type', openGraph.type || 'website');
-      setMetaTag('property', 'og:site_name', openGraph.site_name || 'Dharani Herbals');
+      setMetaTag('property', 'og:site_name', openGraph.site_name || 'Dharani Herbbals');
       if (openGraph.locale) {
         setMetaTag('property', 'og:locale', openGraph.locale);
       }

@@ -322,7 +322,7 @@ function startMasterLoop() {
   }
 }
 
-export default function BrandLogoVideo({ className = '', variant = 'nav', ariaLabel = 'Dharani Herbals logo' }) {
+export default function BrandLogoVideo({ className = '', variant = 'nav', ariaLabel = 'Dharani Herbbals logo' }) {
   const canvasRef = useRef(null);
   const [videoStarted, setVideoStarted] = useState(false);
 

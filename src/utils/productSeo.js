@@ -1,6 +1,6 @@
 /**
  * productSeo.js
- * Comprehensive Product SEO Metadata Generator for Dharani Herbals.
+ * Comprehensive Product SEO Metadata Generator for Dharani Herbbals.
  *
  * Adheres strictly to requirements:
  * - Accurate titles and descriptions based on actual product catalog data.
@@ -19,7 +19,7 @@ export const SITE_DOMAIN = (typeof process !== 'undefined' && (
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null) ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null)
 )) || 'https://dharani-herbals.vercel.app';
-export const SITE_NAME = 'Dharani Herbals';
+export const SITE_NAME = 'Dharani Herbbals';
 
 /**
  * Extracts a numeric price from diverse formats: "₹70", "70.00", 70, "₹ 115"
@@ -194,7 +194,7 @@ function getCategorySeoContext(productName = '', categoryName = '') {
 
   // Default
   return {
-    titleSuffix: 'Dharani Herbals',
+    titleSuffix: 'Dharani Herbbals',
     keywords: ['herbal product', 'natural ayurvedic product', 'pure botanical care']
   };
 }
@@ -233,7 +233,7 @@ export function generateProductSeo(product, options = {}) {
   if (!product) {
     return {
       title: `${SITE_NAME} | Authentic Herbal Products`,
-      description: 'Discover 100% natural and authentic herbal products, traditional hair care, skincare, and wellness from Dharani Herbals.',
+      description: 'Discover 100% natural and authentic herbal products, traditional hair care, skincare, and wellness from Dharani Herbbals.',
       canonicalUrl: SITE_DOMAIN,
       keywords: ['herbal products', 'ayurvedic care', 'dharani herbals'],
       openGraph: {},
@@ -258,7 +258,7 @@ export function generateProductSeo(product, options = {}) {
 
   // Chemparuthi Herbal Shampoo exact specification
   if (pNameLower.includes('chemparuthi') && pNameLower.includes('shampoo')) {
-    seoTitle = 'Chemparuthi Herbal Shampoo for Hair Care | Dharani Herbals';
+    seoTitle = 'Chemparuthi Herbal Shampoo for Hair Care | Dharani Herbbals';
   } else {
     const { titleSuffix } = getCategorySeoContext(productName, categoryName);
     if (titleSuffix.startsWith('for ')) {
@@ -271,13 +271,13 @@ export function generateProductSeo(product, options = {}) {
   // ─── 2. META DESCRIPTION ───
   let metaDescription = '';
   if (pNameLower.includes('chemparuthi') && pNameLower.includes('shampoo')) {
-    metaDescription = 'Explore Chemparuthi Herbal Shampoo from Dharani Herbals. Check product details, ingredients, pack sizes, and price.';
+    metaDescription = 'Explore Chemparuthi Herbal Shampoo from Dharani Herbbals. Check product details, ingredients, pack sizes, and price.';
   } else {
     const packText = packSize ? ` available in ${packSize}` : '';
-    metaDescription = `Explore ${productName} from Dharani Herbals${packText}. Check product details, verified botanical ingredients, usage directions, and price.`;
+    metaDescription = `Explore ${productName} from Dharani Herbbals${packText}. Check product details, verified botanical ingredients, usage directions, and price.`;
     // Ensure clean length under 160 characters
     if (metaDescription.length > 160) {
-      metaDescription = `Explore ${productName} from Dharani Herbals. Check product details, ingredients, pack sizes, and price.`;
+      metaDescription = `Explore ${productName} from Dharani Herbbals. Check product details, ingredients, pack sizes, and price.`;
     }
   }
 

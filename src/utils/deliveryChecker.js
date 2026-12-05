@@ -1,7 +1,7 @@
 /**
  * deliveryChecker.js
  * Verified delivery check using the official Postal Pincode API
- * and existing verified delivery rules from Dharani Herbals shipping policy.
+ * and existing verified delivery rules from Dharani Herbbals shipping policy.
  */
 
 const PINCODE_CACHE = new Map();

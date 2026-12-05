@@ -38,7 +38,6 @@ export default function ProductDetails() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [openAccordion, setOpenAccordion] = useState({ desc: true, benefits: true, ingredients: false, directions: false, delivery: false, reviews: false });
   const toggleAccordion = (key) => setOpenAccordion(prev => ({ ...prev, [key]: !prev[key] }));
-  const [showDesktopBuyBar, setShowDesktopBuyBar] = useState(false);
 
   // Customer write review modal & form state
   const [showReviewModal, setShowReviewModal] = useState(false);
@@ -58,16 +57,6 @@ export default function ProductDetails() {
   const [reviewError, setReviewError] = useState('');
 
   const [searchParams] = useSearchParams();
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowDesktopBuyBar(window.scrollY > 380);
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   // Open review modal if directed via ?writeReview=true
   useEffect(() => {
@@ -112,7 +101,6 @@ export default function ProductDetails() {
     setReviews(prev => prev.filter(r => r.id !== reviewId));
   };
 
-
   useEffect(() => {
     const fetchReviewsAndSummary = async () => {
       if (!id) return;
@@ -132,7 +120,7 @@ export default function ProductDetails() {
         setReviews(local);
         setReviewSummary(null);
       }
-      };
+    };
     fetchReviewsAndSummary();
   }, [id, products]);
 
@@ -238,7 +226,7 @@ export default function ProductDetails() {
         if (slider.scrollLeft + slider.clientWidth >= slider.scrollWidth - 1) {
           slider.scrollLeft = 0;
         } else {
-          slider.scrollLeft += 0.5; // Decreased Speed adjustment
+          slider.scrollLeft += 0.5;
         }
       }
       animationId = requestAnimationFrame(scroll);
@@ -256,7 +244,6 @@ export default function ProductDetails() {
       }
     };
   }, [reviews]);
-
 
   const verifiedReviewData = getVerifiedReviewData(product);
 
@@ -288,6 +275,7 @@ export default function ProductDetails() {
       });
     }
   }, [currentImgIndex]);
+
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('description');
   const [crmGalleryImages, setCrmGalleryImages] = useState([]);
@@ -428,7 +416,10 @@ export default function ProductDetails() {
     setCurrentImgIndex(0);
     setMediaRatios({});
     setQuantity(1);
-    setActiveTab('description'); setCrmGalleryImages([]); setFetchedVariations([]); setFetchedKeyBenefits([]);
+    setActiveTab('description');
+    setCrmGalleryImages([]);
+    setFetchedVariations([]);
+    setFetchedKeyBenefits([]);
     let active = true;
 
     if (id) {
@@ -438,7 +429,6 @@ export default function ProductDetails() {
       })
         .then(res => {
           if (!res.ok) {
-            // Silently ignore 404s as it just means no extra images exist
             if (res.status === 404) return null;
             throw new Error(`HTTP error! status: ${res.status}`);
           }
@@ -446,7 +436,6 @@ export default function ProductDetails() {
         })
         .then(data => {
           if (active && data) {
-            // Check if the response itself is an array, or if it's wrapped in data/success
             let imagesArray = [];
             if (Array.isArray(data)) {
               imagesArray = data;
@@ -476,7 +465,6 @@ export default function ProductDetails() {
         })
         .then(data => {
           if (active && data) {
-            // Check if it's an array of strings, or array of objects, or object with data array
             let points = [];
             if (Array.isArray(data)) {
               points = data;
@@ -485,10 +473,8 @@ export default function ProductDetails() {
             } else if (data.key_points && Array.isArray(data.key_points)) {
               points = data.key_points;
             }
-            // Map objects to strings if needed. Do not fallback to JSON.stringify if all fields are null.
             points = points.map(p => typeof p === 'object' ? (p.point || p.text || p.title || p.benefit || p.name || null) : p);
 
-            // Filter out null or empty strings
             const validPoints = points.filter(p => p !== null && p !== undefined && p !== '');
             setFetchedKeyBenefits(validPoints);
           }
@@ -511,7 +497,6 @@ export default function ProductDetails() {
         .then(data => {
           if (active && data && Array.isArray(data)) {
             const formattedVariations = data.map(v => {
-              // Check if the user is a store member
               let isStoreMember = false;
               try {
                 const storedUser = localStorage.getItem('user');
@@ -591,7 +576,7 @@ export default function ProductDetails() {
     }
   }, [product?.id, product?.variations, product?.default_variation, product?.selected_variation, fetchedVariations.length]);
 
-  const translatedRef = useRef(null); // tracks "productId:lang" already translated
+  const translatedRef = useRef(null);
   const shareMenuRef = useRef(null);
 
   useEffect(() => {
@@ -606,28 +591,23 @@ export default function ProductDetails() {
       product.description
     ]);
 
-    // Skip only when the product information and language are unchanged
     if (translatedRef.current === key) return;
     translatedRef.current = key;
 
     let active = true;
 
-    // Direct assignment for product name
     setTranslatedName(formatProductDisplayName(language === 'ta' && product.tamil_name ? product.tamil_name : product.name));
-
     setTranslatedSubtitle(product.subtitle);
     const activeBaseDesc = product.description || getProductDescription(product) || defaultDesc;
     setTranslatedDesc(activeBaseDesc);
 
     if (language === 'ta') {
-      // 2. Subtitle (single call, not per-card)
       if (product.subtitle) {
         translateText(product.subtitle).then(res => {
           if (active && res) setTranslatedSubtitle(res);
         });
       }
 
-      // 3. Description (single call)
       translateText(activeBaseDesc).then(res => {
         if (active && res) setTranslatedDesc(res);
       });
@@ -682,19 +662,16 @@ export default function ProductDetails() {
 
     const candidates = products.filter(p => p.id !== product.id);
 
-    // Score candidates based on relevance
     const scored = candidates.map(p => {
       let score = 0;
       const pCat = (p.category_name || '').toLowerCase();
       const pName = (p.name || '').toLowerCase();
       const pDesc = (p.description || '').toLowerCase();
 
-      // Same category gets strong relevance
       if (pCat && currentCat && pCat === currentCat) {
         score += 15;
       }
 
-      // Shared key botanical ingredients or keywords
       const keyHerbs = ['hibiscus', 'onion', 'amla', 'aloe', 'turmeric', 'neem', 'shikakai', 'vetiver', 'ginger', 'pepper', 'nalangu', 'pickle'];
       keyHerbs.forEach(herb => {
         if ((currentName.includes(herb) || currentIngs.includes(herb)) && (pName.includes(herb) || pDesc.includes(herb))) {
@@ -702,7 +679,6 @@ export default function ProductDetails() {
         }
       });
 
-      // Products with valid image get slight priority
       if (p.image && p.image.trim()) {
         score += 2;
       }
@@ -710,7 +686,6 @@ export default function ProductDetails() {
       return { product: p, score };
     });
 
-    // Sort descending by relevance score
     scored.sort((a, b) => b.score - a.score);
 
     return scored.slice(0, 6).map(s => s.product);
@@ -732,7 +707,7 @@ export default function ProductDetails() {
   const mediaItems = [];
   const fallbackImg = getProductFallbackImage(product.raw_name || product.name, product.id) || getProductFallbackImage(product.name, product.id);
 
-  // 1. Primary product image (the EXACT image shown on the card outside) MUST ALWAYS be first!
+  // 1. Primary product image MUST ALWAYS be first
   if (product.image && !product.image.includes('Vaishnavi.jpeg') && !product.image.endsWith('/logo.png')) {
     const rawImages = typeof product.image === 'string' && product.image.includes(',')
       ? product.image.split(',').map(s => s.trim()).filter(Boolean)
@@ -747,7 +722,6 @@ export default function ProductDetails() {
     }
   }
 
-  // If primary image was missing/broken, use authentic fallback
   if (mediaItems.length === 0 && fallbackImg) {
     mediaItems.push({ type: 'image', src: fallbackImg, thumb: fallbackImg });
   }
@@ -768,8 +742,6 @@ export default function ProductDetails() {
       if (raw && (raw.includes('Vaishnavi.jpeg') || raw.endsWith('/logo.png'))) return;
       const src = resolveMediaUrl(raw);
       if (src && !mediaItems.some(m => m.src === src)) {
-        // Exclude double-bottle legacy image for Chemparuthi shampoo & Arappu shampoo
-        
         mediaItems.push({ type: 'image', src, thumb: src });
       }
     });
@@ -790,7 +762,6 @@ export default function ProductDetails() {
     mediaItems.push({ type: 'image', src: safeImg, thumb: safeImg });
   }
 
-  
   const calculatedBenefits = (() => {
     if (fetchedKeyBenefits && fetchedKeyBenefits.length > 0) return fetchedKeyBenefits;
     const name = (product.name || '').toLowerCase();
@@ -850,7 +821,7 @@ export default function ProductDetails() {
     const sizeText = packSize ? ` (${packSize})` : '';
     const shareUrl = getProductShareUrl();
 
-    let text = `🌿 Check out *${translatedName}*${sizeText}${formattedPrice} on Dharani Herbals!\n`;
+    let text = `🌿 Check out *${translatedName}*${sizeText}${formattedPrice} on Dharani Herbbals!\n`;
     text += `✨ 100% Authentic South Indian Botanical Care\n\n`;
     text += `👉 View product details & order online:\n${shareUrl}`;
     return text;
@@ -913,28 +884,33 @@ export default function ProductDetails() {
   };
 
   const handleTouchStart = (e) => {
+    if (!e.targetTouches || e.targetTouches.length === 0) return;
     touchStartX.current = e.targetTouches[0].clientX;
+    touchEndX.current = e.targetTouches[0].clientX;
   };
 
   const handleTouchMove = (e) => {
+    if (!e.targetTouches || e.targetTouches.length === 0) return;
     touchEndX.current = e.targetTouches[0].clientX;
   };
 
   const handleTouchEnd = () => {
-    if (!touchStartX.current || !touchEndX.current) return;
+    if (touchStartX.current === null || touchEndX.current === null || mediaItems.length <= 1) {
+      touchStartX.current = null;
+      touchEndX.current = null;
+      return;
+    }
     const diff = touchStartX.current - touchEndX.current;
     const threshold = 40;
     if (diff > threshold) {
       // Swiped left -> Next image
-      const nextIdx = (currentImgIndex + 1) % mediaItems.length;
-      setCurrentImgIndex(nextIdx);
+      setCurrentImgIndex((prev) => (prev + 1) % mediaItems.length);
     } else if (diff < -threshold) {
       // Swiped right -> Previous image
-      const nextIdx = (currentImgIndex - 1 + mediaItems.length) % mediaItems.length;
-      setCurrentImgIndex(nextIdx);
+      setCurrentImgIndex((prev) => (prev - 1 + mediaItems.length) % mediaItems.length);
     }
-    touchStartX.current = 0;
-    touchEndX.current = 0;
+    touchStartX.current = null;
+    touchEndX.current = null;
   };
 
   const isFirstSlide = currentImgIndex === 0;
@@ -955,6 +931,32 @@ export default function ProductDetails() {
   const activeRatio = currentMedia?.type !== '3d' ? mediaRatios[currentImgIndex] : null;
   const isPortraitMedia = Boolean(activeRatio && activeRatio < 0.92);
 
+  const handleBack = () => {
+    const fallbackUrl = product.category_name
+      ? `/shop?category=${encodeURIComponent(product.category_name)}`
+      : '/shop';
+    const startUrl = window.location.pathname + window.location.search;
+    const historyIndex = window.history.state && typeof window.history.state.idx === 'number'
+      ? window.history.state.idx
+      : 0;
+
+    if (historyIndex <= 0) {
+      navigate(fallbackUrl);
+      return;
+    }
+
+    navigate(-1);
+
+    setTimeout(() => {
+      if (window.location.pathname + window.location.search !== startUrl) return;
+      const idx = window.history.state && typeof window.history.state.idx === 'number'
+        ? window.history.state.idx
+        : 0;
+      if (idx > 0) navigate(-1);
+      else navigate(fallbackUrl);
+    }, 250);
+  };
+
   return (
     <div className="pd-pro-wrapper">
       {productSeo && <SeoHead {...productSeo} />}
@@ -962,7 +964,7 @@ export default function ProductDetails() {
       <div className="pd-breadcrumbs">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={handleBack}
           className="pd-back-circle-btn"
           title="Go Back"
           aria-label="Go Back"
@@ -971,13 +973,13 @@ export default function ProductDetails() {
         </button>
         <div className="pd-breadcrumbs-track">
           <Link to="/">{t('home')}</Link>
-          <span className="separator">/</span>
+          <ChevronRight size={14} className="pd-breadcrumb-arrow" aria-hidden="true" />
           {product.category_name && (
             <>
               <Link to={`/shop?category=${encodeURIComponent(product.category_name)}`}>
-               {getCategoryDisplayName(product.category_name, language)}
+                {getCategoryDisplayName(product.category_name, language)}
               </Link>
-              <span className="separator">/</span>
+              <ChevronRight size={14} className="pd-breadcrumb-arrow" aria-hidden="true" />
             </>
           )}
           <span className="current">{translatedName}</span>
@@ -1010,34 +1012,9 @@ export default function ProductDetails() {
             </div>
           )}
         </div>
+
         {/* Left Column: Nike-style Media Gallery (Dual Column on Desktop) */}
         <div className="pd-nike-gallery-wrapper">
-          {mediaItems.length > 1 && (
-            <div className="pd-nike-thumbs-vertical" role="tablist" aria-label="Product thumbnails">
-              {mediaItems.map((media, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  ref={(el) => (thumbRefs.current[idx] = el)}
-                  className={`pd-nike-thumb-btn ${currentImgIndex === idx ? 'active' : ''}`}
-                  onClick={() => setCurrentImgIndex(idx)}
-                  onMouseEnter={() => setCurrentImgIndex(idx)}
-                  aria-label={`View photo ${idx + 1}`}
-                >
-                  <img
-                    src={media.thumb}
-                    alt=""
-                    onError={(e) => {
-                      if (!e.target.dataset.retried) {
-                        e.target.dataset.retried = 'true';
-                      }
-                    }}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-
           {/* Main Media Container */}
           <div
             className={`pd-pro-main-image-container pd-nike-main-view ${isPortraitMedia ? 'has-portrait-ratio' : ''}`}
@@ -1102,7 +1079,6 @@ export default function ProductDetails() {
                         }
                       }}
                       onError={(e) => {
-                        
                         if (fallbackImg && e.target.src !== fallbackImg) {
                           e.target.src = fallbackImg;
                           return;
@@ -1144,6 +1120,49 @@ export default function ProductDetails() {
               </button>
             </div>
           </div>
+
+          {/* Mobile & Tablet Dot Indicators synced with active image */}
+          {mediaItems.length > 1 && (
+            <div className="pd-mobile-dots" role="tablist" aria-label="Product image indicators">
+              {mediaItems.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  role="tab"
+                  aria-selected={currentImgIndex === idx}
+                  aria-label={`Go to image ${idx + 1}`}
+                  className={`pd-mobile-dot-btn ${currentImgIndex === idx ? 'active' : ''}`}
+                  onClick={() => setCurrentImgIndex(idx)}
+                />
+              ))}
+            </div>
+          )}
+
+          {mediaItems.length > 1 && (
+            <div className="pd-nike-thumbs-vertical" role="tablist" aria-label="Product thumbnails">
+              {mediaItems.map((media, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  ref={(el) => (thumbRefs.current[idx] = el)}
+                  className={`pd-nike-thumb-btn ${currentImgIndex === idx ? 'active' : ''}`}
+                  onClick={() => setCurrentImgIndex(idx)}
+                  onMouseEnter={() => setCurrentImgIndex(idx)}
+                  aria-label={`View photo ${idx + 1}`}
+                >
+                  <img
+                    src={media.thumb}
+                    alt=""
+                    onError={(e) => {
+                      if (!e.target.dataset.retried) {
+                        e.target.dataset.retried = 'true';
+                      }
+                    }}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Right Column: Nike-style Sticky Information */}
@@ -1151,7 +1170,7 @@ export default function ProductDetails() {
           {/* Subtitle & Title */}
           <div className="pd-nike-header-block">
             <span className="pd-nike-category">
-             {getCategoryDisplayName(product.category_name, language) || (language === 'ta' ? 'மூலிகை பராமரிப்பு' : 'Herbal Care')} • {language === 'ta' ? '100% மூலிகை' : '100% Botanical'}
+              {getCategoryDisplayName(product.category_name, language) || (language === 'ta' ? 'மூலிகை பராமரிப்பு' : 'Herbal Care')} • {language === 'ta' ? '100% மூலிகை' : '100% Botanical'}
             </span>
             <h1 className="pd-nike-title">{translatedName}</h1>
             {hasValidReviews ? (
@@ -1389,7 +1408,6 @@ export default function ProductDetails() {
               </button>
               {openAccordion.desc && (
                 <div className="pd-nike-accordion-body pd-desc-enhanced-body">
-                  {/* Trust / Purity Pill Strip */}
                   <div className="pd-desc-purity-strip">
                     <span className="pd-desc-purity-tag">
                       <Leaf size={13} className="text-emerald" /> 100% Herbal
@@ -1402,7 +1420,6 @@ export default function ProductDetails() {
                     </span>
                   </div>
 
-                  {/* Enhanced Description Content */}
                   <div className="pd-desc-card-container">
                     {(() => {
                       const paras = (translatedDesc || '').split(/\n\n+/).filter(Boolean);
@@ -1417,10 +1434,9 @@ export default function ProductDetails() {
                     })()}
                   </div>
 
-                  {/* Brand Guarantee Note */}
                   <div className="pd-desc-trust-footer">
                     <span className="pd-desc-trust-icon">✓</span>
-                    <span>Traditional botanical goodness, lovingly crafted & freshly packed by Dharani Herbals.</span>
+                    <span>Traditional botanical goodness, lovingly crafted & freshly packed by Dharani Herbbals.</span>
                   </div>
                 </div>
               )}
@@ -1605,7 +1621,6 @@ export default function ProductDetails() {
               </div>
             ) : (
               <form onSubmit={handleCustomerReviewSubmit} className="pd-review-form" noValidate>
-                {/* Interactive Star Rating */}
                 <div className="pd-form-group">
                   <label className="pd-form-label">
                     Your Rating
@@ -1640,7 +1655,6 @@ export default function ProductDetails() {
                   </div>
                 </div>
 
-                {/* Your Name */}
                 <div className="pd-form-group">
                   <label className="pd-form-label">
                     Your Name
@@ -1654,7 +1668,6 @@ export default function ProductDetails() {
                   />
                 </div>
 
-                {/* Review Message */}
                 <div className="pd-form-group">
                   <label className="pd-form-label">
                     Your Review / Feedback
@@ -1672,7 +1685,6 @@ export default function ProductDetails() {
                   <p className="pd-review-error-msg">{reviewError}</p>
                 )}
 
-                {/* Modal Buttons */}
                 <div className="pd-review-modal-actions">
                   <button
                     type="button"
@@ -1696,7 +1708,7 @@ export default function ProductDetails() {
         </div>
       )}
 
-      {/* Customer Reviews Section (Rendered below on the page when reviews exist) */}
+      {/* Customer Reviews Section */}
       {reviews && reviews.length > 0 && (
         <div id="customer-reviews-section" className="pd-customer-reviews-section" style={{ maxWidth: '1200px', margin: '40px auto 20px', padding: '0 20px' }}>
           <div style={{ marginBottom: '20px' }}>
@@ -1792,85 +1804,6 @@ export default function ProductDetails() {
           </button>
         </div>
       )}
-
-      {/* Universal Fixed Bottom Buy Bar (Desktop & Mobile) */}
-      <div
-        className={`pd-fixed-buy-bar ${showDesktopBuyBar ? 'desktop-visible' : ''}`}
-        role="region"
-        aria-label="Product purchase action bar"
-      >
-        <div className="pd-fixed-buy-bar-container">
-          {/* Desktop Left: Product thumbnail & clean title */}
-          <div className="pd-fixed-bar-product-info">
-            <img
-              src={mediaItems[0]?.src || product.image}
-              alt={translatedName || formatProductDisplayName(product.name)}
-              className="pd-fixed-bar-thumb"
-            />
-            <div className="pd-fixed-bar-meta">
-              <span className="pd-fixed-bar-title">{translatedName || formatProductDisplayName(product.name)}</span>
-            </div>
-          </div>
-
-          {/* Pricing Box -> Redesigned into Exclusive Emerald Price & Pack Badge */}
-          <div className="pd-sticky-price-card">
-            <div className="pd-sticky-price-row">
-              <span className="pd-sticky-rs-label">Rs.</span>
-              <span className="pd-sticky-amount">
-                {String(selectedVariation?.price || product.price || '').replace(/[^0-9.]/g, '')}
-              </span>
-              {selectedVariation?.originalPrice && parseFloat(String(selectedVariation.originalPrice).replace(/[^0-9.]/g, '')) > parseFloat(String(selectedVariation?.price || product.price || '').replace(/[^0-9.]/g, '')) && (
-                <span className="pd-sticky-original-price">
-                  {formatCurrency(selectedVariation.originalPrice)}
-                </span>
-              )}
-            </div>
-            <div className="pd-sticky-pack-badge">
-              <span className="pd-sticky-pack-dot"></span>
-              <span className="pd-sticky-pack-text">
-                {selectedVariation 
-                  ? formatVariationLabel(selectedVariation, product) 
-                  : (product.pack_size || formatProductPackSize(product) || 'Standard')}
-              </span>
-            </div>
-          </div>
-
-          {/* Buttons: Add to Cart & Buy Now */}
-          <div className="pd-sticky-btn-group">
-            <button
-              type="button"
-              className="pd-sticky-btn pd-sticky-add-btn"
-              onClick={() => addToCart(product, quantity, selectedVariation?.id || selectedVariation?.variation_id || product.default_variation_id)}
-              aria-label="Add to Cart"
-            >
-              <ShoppingCart size={18} strokeWidth={2.4} aria-hidden="true" />
-              <span>{t('addToCart') || 'Add to Cart'}</span>
-            </button>
-            <button
-              type="button"
-              className="pd-sticky-btn pd-sticky-buy-btn"
-              onClick={async () => {
-                await addToCart(product, quantity, selectedVariation?.id || selectedVariation?.variation_id || product.default_variation_id, true);
-                window.scrollTo({ top: 0, behavior: 'instant' });
-                navigate('/checkout');
-              }}
-              aria-label="Buy Now"
-            >
-              <span>Buy Now</span>
-            </button>
-            <button
-              type="button"
-              className="pd-sticky-btn pd-sticky-wa-btn"
-              onClick={shareToWhatsApp}
-              title="Share on WhatsApp"
-              aria-label="Share on WhatsApp"
-            >
-              <MessageCircle size={18} />
-              <span>Share</span>
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

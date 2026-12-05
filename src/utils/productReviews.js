@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '../services/api.js';
 
 /**
- * Verified real customer reviews for genuine Dharani Herbals products.
+ * Verified real customer reviews for genuine Dharani Herbbals products.
  * Strict policy: Never invent fake reviews or artificial ratings.
  */
 const VERIFIED_PRODUCT_REVIEWS_MAP = {

@@ -1,5 +1,6 @@
 import { useLanguage } from '../context/LanguageContext';
 import './OurJourney.css';
+import JourneyReels from './JourneyReels';
 import teamPhoto from '../assets/grp.webp';
 
 export default function OurJourney() {
@@ -11,6 +12,8 @@ export default function OurJourney() {
         <p className="journey-ed-sub reveal" style={{animationDelay: '0.1s'}}>
           {t('journeySub')}
         </p>
+
+        <JourneyReels />
 
         <p className="journey-ed-intro reveal" style={{animationDelay: '0.2s'}} dangerouslySetInnerHTML={{ __html: t('journeyIntro') }} />
 

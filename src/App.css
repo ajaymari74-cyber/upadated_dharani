@@ -46,6 +46,7 @@ html, body {
 }
 
 @media (max-width: 768px) {
+  /* Fallback for very old browsers without :has() support */
   .app-container.has-mobile-bottom-nav {
     padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
@@ -142,4 +143,23 @@ body,
 main,
 section {
   background-color: #FFFFFF !important;
+}
+
+/* ------------------------------------------------------------------
+   Footer white-gap fix (mobile)
+   The space for the fixed bottom nav used to be padding on .app-container,
+   which painted the page's white background BELOW the dark green footer.
+   Now: pages that end with the footer get no outer padding (the footer
+   reserves the nav space inside its own dark background), and only pages
+   WITHOUT a footer reserve space for the bottom nav.
+------------------------------------------------------------------ */
+@supports selector(:has(*)) {
+  @media (max-width: 768px) {
+    .app-container.has-mobile-bottom-nav {
+      padding-bottom: 0;
+    }
+    .app-container.has-mobile-bottom-nav .main-content:not(:has(.footer-wrapper)) {
+      padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+  }
 }

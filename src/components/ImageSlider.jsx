@@ -3,60 +3,79 @@ import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import './ImageSlider.css';
 
-import p1 from '../assets/4.webp';
-import p2 from '../assets/2.webp';
-import p4 from '../assets/heart.webp';
-
 const SLIDE_DURATION_MS = 6000;
+const MAX_VIDEO_WAIT_MS = 15000; // move on if a video has not started by then
+const PRELOAD_NEXT_AFTER_MS = 1000; // start loading the next video after the current one gets a head start
 const MIN_SWIPE_DISTANCE = 50;
+
+// Slide videos, in the same order as baseSlidesTemplate below
+const VIDEO_PATHS = [
+  "https://vedanmart.com//videos/1.mp4",     // 1st slide
+  "https://vedanmart.com//videos/3.mp4",     // 2nd slide
+  "https://vedanmart.com//videos/2.mp4",     // 3rd slide
+  "https://vedanmart.com//videos/Video.mp4", // 4th slide
+];
 
 const baseSlidesTemplate = [
   {
-    id: 3, // Fallback / Video Slide
-    productName: "Dharani Herbals",
+    id: 4,
+    productName: "Dharani Herbbals",
     mainTitle: "Pure & Timeless Herbal Wellness",
-    offer: 'PREMIUM QUALITY',
-    productImg: null, // Pure cinematic video hero - no obstructive card!
-    bgGradient: 'linear-gradient(135deg, #1f2937 0%, #111827 50%, #030712 100%)',
-    link: '/shop'
+    offer: "PREMIUM QUALITY",
+    productImg: null,
+    bgGradient:
+      "linear-gradient(135deg, #1f2937 0%, #111827 50%, #030712 100%)",
+    link: "/shop",
+  },
+  {
+    id: 3,
+    productName: "Kasturi Manjal",
+    mainTitle: "Golden Hour, Now a Part of Your Skincare.",
+    offer: "PURE HERBAL SKINCARE",
+    productImg: null,
+    bgGradient:
+      "linear-gradient(135deg, #4A2E1B 0%, #8E5A35 50%, #4A2E1B 100%)",
+    link: "/shop",
   },
   {
     id: 2,
-    productName: 'Makil Beetroot Malt',
-    mainTitle: "Craving the Goodness of Beetroot Without the Extra Effort ?",
-    offer: 'LIMITED TIME DEAL',
-    originalPrice: '₹350',
-    discountPrice: '₹249',
+    productName: "Black Rice Bliss",
+    mainTitle: "A Delight in Every Sip.",
+    offer: "NATURAL GOODNESS",
     productImg: null,
-    bgGradient: 'linear-gradient(135deg, #4A1B28 0%, #8E3547 50%, #4A1B28 100%)',
-    link: '/shop'
+    bgGradient:
+      "linear-gradient(135deg, #4A1B28 0%, #8E3547 50%, #4A1B28 100%)",
+    link: "/shop",
   },
   {
     id: 1,
-    productName: 'Nalangu maavu',
-    mainTitle: "A Heritage of Purity in Every Bath.",
-    offer: 'FLAT 20% OFF',
-    originalPrice: '₹300',
-    discountPrice: '₹249',
+    productName: "Herbal Goodness",
+    mainTitle: "Nature's Goodness, Made for Everyday Wellness.",
+    offer: "NATURE-INSPIRED WELLNESS",
     productImg: null,
-    bgGradient: 'linear-gradient(135deg, #4A2E1B 0%, #8E5A35 50%, #4A2E1B 100%)',
-    link: '/shop'
-  }
+    bgGradient:
+      "linear-gradient(135deg, #1B4332 0%, #2D6A4F 50%, #1B4332 100%)",
+    link: "/shop",
+  },
 ];
 
-const SliderVideo = memo(function SliderVideo({ slide, isActive }) {
+const slides = baseSlidesTemplate.map((slide, index) => ({
+  ...slide,
+  bgVideo: VIDEO_PATHS[index],
+}));
+
+const SliderVideo = memo(function SliderVideo({ slide, isActive, shouldPreload, index, onStarted }) {
   const videoRef = useRef(null);
   const [hasVideoError, setHasVideoError] = useState(false);
-  const [isVideoReady, setIsVideoReady] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(isActive);
   const clipStartTime = slide.clipStartTime ?? 0;
   const hasClipRange = Number.isFinite(slide.clipEndTime);
 
   useEffect(() => {
-    if (isActive && !hasLoaded) {
+    if ((isActive || shouldPreload) && !hasLoaded) {
       setHasLoaded(true);
     }
-  }, [isActive, hasLoaded]);
+  }, [isActive, shouldPreload, hasLoaded]);
 
   let baseVideoUrl = slide.bgVideo || '';
   if (baseVideoUrl && baseVideoUrl.includes('ngrok-free.dev')) {
@@ -66,7 +85,6 @@ const SliderVideo = memo(function SliderVideo({ slide, isActive }) {
 
   useEffect(() => {
     setHasVideoError(false);
-    setIsVideoReady(false);
   }, [videoSrc]);
 
   useEffect(() => {
@@ -98,23 +116,26 @@ const SliderVideo = memo(function SliderVideo({ slide, isActive }) {
   if (!videoSrc) return null;
 
   return (
-    <video 
+    <video
       key={videoSrc}
       ref={videoRef}
       loop={!hasClipRange}
-      muted 
-      playsInline 
+      muted
+      playsInline
       autoPlay={isActive}
-      preload={isActive ? "auto" : "none"}
+      preload={isActive || shouldPreload ? "auto" : "metadata"}
       className={`slide-bg-video ${isActive ? 'active' : ''}`}
       onTimeUpdate={handleTimeUpdate}
-      onError={() => setHasVideoError(true)}
-      onCanPlay={() => setIsVideoReady(true)}
-      onLoadedData={() => setIsVideoReady(true)}
-      style={{ 
+      onPlaying={() => { if (isActive) onStarted(index); }}
+      onError={(e) => {
+        // Code 2 = network, 3 = cannot decode, 4 = file not found or format not supported
+        console.error('Slide video failed:', videoSrc, e.currentTarget.error?.code, e.currentTarget.error?.message);
+        setHasVideoError(true);
+      }}
+      style={{
         display: hasVideoError ? 'none' : 'block',
         visibility: isActive ? 'visible' : 'hidden',
-        opacity: isActive ? 1 : 0, 
+        opacity: isActive ? 1 : 0,
         transition: 'opacity 0.6s ease',
         transform: 'translateZ(0)',
         willChange: 'opacity, visibility',
@@ -129,38 +150,21 @@ const ImageSlider = function() {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [prevIndex, setPrevIndex] = useState(baseSlidesTemplate.length - 1);
+  const [prevIndex, setPrevIndex] = useState(slides.length - 1);
+  const [preloadIndex, setPreloadIndex] = useState(null);
+  const [startedIndex, setStartedIndex] = useState(null);
   const touchStartRef = useRef(null);
   const touchEndRef = useRef(null);
-
-  const slides = baseSlidesTemplate.map((slide, index) => {
-    let titleKey, offerKey;
-    if (slide.id === 3) { titleKey = 'sliderTitle1'; offerKey = 'sliderOffer1'; }
-    else if (slide.id === 2) { titleKey = 'sliderTitle2'; offerKey = 'sliderOffer2'; }
-    else if (slide.id === 1) { titleKey = 'sliderTitle3'; offerKey = 'sliderOffer3'; }
-    
-    let bgVideoUrl = '';
-    if (index === 0) bgVideoUrl = '/videos/video_1.mp4';
-    else if (index === 1) bgVideoUrl = '/videos/video_2.mp4';
-    else if (index === 2) bgVideoUrl = '/videos/Wild Turmeric.mp4';
-
-    return {
-      ...slide,
-      bgVideo: bgVideoUrl,
-      mainTitle: t(titleKey) || slide.mainTitle || '',
-      offer: t(offerKey) || slide.offer || ''
-    };
-  });
 
   const nextSlide = useCallback(() => {
     setPrevIndex(currentIndex);
     setCurrentIndex((currentIndex + 1) % slides.length);
-  }, [currentIndex, slides.length]);
+  }, [currentIndex]);
 
   const prevSlide = useCallback(() => {
     setPrevIndex(currentIndex);
     setCurrentIndex(currentIndex === 0 ? slides.length - 1 : currentIndex - 1);
-  }, [currentIndex, slides.length]);
+  }, [currentIndex]);
 
   const goToSlide = useCallback((index) => {
     if (index === currentIndex) return;
@@ -187,13 +191,29 @@ const ImageSlider = function() {
     if (distance < -MIN_SWIPE_DISTANCE) prevSlide();
   }, [nextSlide, prevSlide]);
 
+  // Forget the "started" mark on every slide change
   useEffect(() => {
-    const timerId = window.setTimeout(nextSlide, SLIDE_DURATION_MS);
+    setStartedIndex(null);
+  }, [currentIndex]);
+
+  // Count the 6 seconds only after the video really starts, so a slow video is not skipped
+  const hasStarted = startedIndex === currentIndex;
+  useEffect(() => {
+    const timerId = window.setTimeout(nextSlide, hasStarted ? SLIDE_DURATION_MS : MAX_VIDEO_WAIT_MS);
     return () => window.clearTimeout(timerId);
-  }, [nextSlide]);
+  }, [nextSlide, hasStarted]);
+
+  // Load the next slide's video in advance, so it is ready when the slide changes
+  useEffect(() => {
+    const timerId = window.setTimeout(
+      () => setPreloadIndex((currentIndex + 1) % slides.length),
+      PRELOAD_NEXT_AFTER_MS
+    );
+    return () => window.clearTimeout(timerId);
+  }, [currentIndex]);
 
   return (
-    <div 
+    <div
       className="slider-container"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
@@ -210,9 +230,15 @@ const ImageSlider = function() {
           <div key={slide.id} className={className} style={{ backgroundImage: slide.bgGradient }}>
             {/* Background Video: Kept mounted but paused to ensure instant playback without delay */}
             {slide.bgVideo && (
-              <SliderVideo slide={slide} isActive={index === currentIndex} />
+              <SliderVideo
+                slide={slide}
+                isActive={index === currentIndex}
+                shouldPreload={index === preloadIndex}
+                index={index}
+                onStarted={setStartedIndex}
+              />
             )}
-            
+
             <div className="promo-layout" style={{ position: 'relative', zIndex: 2 }}>
               {/* Text Header Content */}
               <div className="promo-text-col">
@@ -224,10 +250,10 @@ const ImageSlider = function() {
               {slide.productImg && (
                 <div className="promo-product-col">
                   <div className="promo-product-animator">
-                    <img 
-                      src={slide.productImg} 
-                      alt={slide.productName} 
-                      className="promo-product-img" 
+                    <img
+                      src={slide.productImg}
+                      alt={slide.productName}
+                      className="promo-product-img"
                       loading={index === 0 ? 'eager' : 'lazy'}
                       decoding="async"
                     />
@@ -241,9 +267,9 @@ const ImageSlider = function() {
                   <span className="promo-brand-title">{slide.productName}</span>
                   <span className="promo-brand-tagline">{slide.mainTitle}</span>
                 </div>
-                <button 
+                <button
                   type="button"
-                  className="promo-shop-btn" 
+                  className="promo-shop-btn"
                   onClick={() => navigate(slide.link)}
                 >
                   {t('shopNow') || 'SHOP NOW >'}
@@ -258,8 +284,8 @@ const ImageSlider = function() {
       {/* Slider Dots */}
       <div className="slider-dots">
         {slides.map((_, index) => (
-          <div 
-            key={index} 
+          <div
+            key={index}
             className={`slider-dot ${index === currentIndex ? 'active' : ''}`}
             onClick={() => goToSlide(index)}
           >

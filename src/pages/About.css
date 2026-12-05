@@ -2,7 +2,6 @@
   width: 100%;
   min-height: 100vh;
   background: #f8fafc;
-  /* Softer, slightly cool modern white */
   position: relative;
   overflow: hidden;
 }
@@ -97,7 +96,7 @@
 .about-hero-content {
   position: relative;
   z-index: 1;
-  max-width: 800px;
+  max-width: min(1120px, 94vw);
   padding: 0 20px;
   display: flex;
   flex-direction: column;
@@ -120,15 +119,22 @@
 }
 
 .about-title {
-  font-size: 4.5rem;
+  font-size: clamp(2.1rem, 4.4vw, 4.2rem);
   font-weight: 800;
   margin-bottom: 20px;
-  letter-spacing: -1.5px;
+  letter-spacing: -1.2px;
   text-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
   color: white;
   background: linear-gradient(to right, #ffffff, #dcfce7);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  white-space: nowrap;
+  max-width: 100%;
+  line-height: 1.15;
+}
+
+.about-title span {
+  white-space: nowrap;
 }
 
 .about-subtitle {
@@ -136,6 +142,7 @@
   font-weight: 400;
   opacity: 0.9;
   line-height: 1.6;
+  max-width: 780px;
   color: rgba(255, 255, 255, 0.95);
 }
 
@@ -678,7 +685,6 @@
 @media (max-width: 900px) {
   .about-hero {
     padding-top: 170px;
-    /* Prevent search bar overlap on mobile */
   }
 
   .about-cards-grid {
@@ -707,7 +713,12 @@
     font-size: 2.5rem;
   }
 
-  .about-title,
+  .about-title {
+    font-size: clamp(1.45rem, 6vw, 2.2rem);
+    letter-spacing: -0.6px;
+    white-space: nowrap;
+  }
+
   .core-values-header h2,
   .different-header h2,
   .about-cta-box h2 {

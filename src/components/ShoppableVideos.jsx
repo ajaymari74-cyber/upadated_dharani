@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ShoppingBag, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
 import { useNavigate } from 'react-router-dom';
@@ -17,8 +17,22 @@ import p5 from '../assets/5.webp';
 
 const baseVideoData = [
   { id: 1, videoUrl: '/videos/Carrot%20Malt(JAR).mp4', productImg: p1, title: 'CARROT MALT', price: '₹249' },
-  { id: 2, videoUrl: '/videos/Beetroot%20Malt(JAR).mp4', productImg: p2, title: 'BEETROOT MALT', price: '₹249' },
-  { id: 3, videoUrl: '/videos/MULTANI%20MITTI.mp4', productImg: p3, title: 'MULTANI MITTI', price: '₹120' },
+  {
+    id: 2,
+    videoUrl: '/videos/Beetroot%20Malt(JAR).mp4',
+    productImg: p2,
+    title: 'BEETROOT MALT',
+    price: '₹249',
+    productId: 1080
+  },
+  {
+    id: 3,
+    videoUrl: '/videos/MULTANI%20MITTI.mp4',
+    productImg: p3,
+    title: 'MULTANI MITTI JAR',
+    price: '₹120',
+    productId: 1249
+  },
   { id: 4, videoUrl: '/videos/PAASI%20PAYIR.mp4', productImg: p4, title: 'PAASI PAYIR', price: '₹180' },
   { id: 5, videoUrl: '/videos/Wild%20Turmeric.mp4', productImg: p5, title: 'WILD TURMERIC', price: '₹140' }
 ];
@@ -66,7 +80,16 @@ function LazyVideoCard({ item, addToCart, navigate, actualProduct, index = 0 }) 
     }
   };
 
+  const targetProductId = actualProduct?.id ?? item.productId;
   const displayImg = (actualProduct && actualProduct.image) ? resolveMediaUrl(actualProduct.image) : item.productImg;
+  const displayTitle = formatProductDisplayName(actualProduct?.name || item.title);
+  const displayPrice = formatCurrency(actualProduct?.price || item.price);
+
+  const handleProductNavigate = (e) => {
+    if (!targetProductId) return;
+    e.stopPropagation();
+    navigate(`/product/${targetProductId}`);
+  };
 
   return (
     <div className="sv-card ultra" ref={cardRef} onClick={handleCardClick} role="button" tabIndex={0}>
@@ -74,7 +97,7 @@ function LazyVideoCard({ item, addToCart, navigate, actualProduct, index = 0 }) 
         {displayImg && (
           <img
             src={displayImg}
-            alt={actualProduct?.name || item.title}
+            alt={displayTitle}
             className="sv-card-poster"
             loading={index < 2 ? "eager" : "lazy"}
             decoding={index < 2 ? "sync" : "async"}
@@ -130,33 +153,40 @@ function LazyVideoCard({ item, addToCart, navigate, actualProduct, index = 0 }) 
       <div className="sv-gradient-overlay"></div>
 
       <div className="sv-glass-panel">
-        <div 
-          className="sv-product-img-wrapper" 
-          onClick={() => actualProduct && navigate(`/product/${actualProduct.id}`)}
-          style={{ cursor: actualProduct ? 'pointer' : 'default' }}
+        <div
+          className="sv-product-img-wrapper"
+          onClick={handleProductNavigate}
+          style={{ cursor: targetProductId ? 'pointer' : 'default' }}
         >
           {displayImg && (
-            <img 
-              src={displayImg} 
-              alt={actualProduct?.name || item.title} 
-              className="sv-product-img" 
-              loading="lazy" 
+            <img
+              src={displayImg}
+              alt={displayTitle}
+              className="sv-product-img"
+              loading="lazy"
             />
           )}
         </div>
-        <div 
+        <div
           className="sv-product-details"
-          onClick={() => actualProduct && navigate(`/product/${actualProduct.id}`)}
-          style={{ cursor: actualProduct ? 'pointer' : 'default' }}
+          onClick={handleProductNavigate}
+          style={{ cursor: targetProductId ? 'pointer' : 'default' }}
         >
-          <h4 className="sv-product-title">{formatProductDisplayName(actualProduct?.name || item.title)}</h4>
-          <div className="sv-product-price">{formatCurrency(actualProduct?.price || item.price)}</div>
+          <h4 className="sv-product-title">{displayTitle}</h4>
+          <div className="sv-product-price">{displayPrice}</div>
         </div>
-        <button 
-          className="sv-buy-btn" 
+        <button
+          className="sv-buy-btn"
           onClick={(e) => {
             e.stopPropagation();
-            addToCart(actualProduct || { id: item.id, name: item.title, price: item.price, image: displayImg });
+            addToCart(
+              actualProduct || {
+                id: targetProductId || item.id,
+                name: displayTitle,
+                price: item.price,
+                image: displayImg
+              }
+            );
           }}
           aria-label="Add to Cart"
         >
@@ -213,16 +243,22 @@ export default function ShoppableVideos() {
 
         <div className="sv-track" ref={sliderRef}>
           {videoData.map((item, idx) => {
-            // Find the actual product by matching the title/name
-            const actualProduct = products?.find(
-              (p) => p.name.toUpperCase().includes(item.title.toUpperCase()) || item.title.toUpperCase().includes(p.name.toUpperCase())
-            );
+            const actualProduct =
+              (item.productId
+                ? products?.find((p) => String(p.id) === String(item.productId))
+                : null) ||
+              products?.find(
+                (p) =>
+                  p.name.toUpperCase().includes(item.title.toUpperCase()) ||
+                  item.title.toUpperCase().includes(p.name.toUpperCase())
+              );
+
             return (
-              <LazyVideoCard 
-                key={item.id} 
-                item={item} 
+              <LazyVideoCard
+                key={item.id}
+                item={item}
                 index={idx}
-                addToCart={addToCart} 
+                addToCart={addToCart}
                 navigate={navigate}
                 actualProduct={actualProduct}
               />

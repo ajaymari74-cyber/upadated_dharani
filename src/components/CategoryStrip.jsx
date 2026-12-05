@@ -137,7 +137,7 @@ export default function CategoryStrip() {
         </div>
         */}
         <h2 className="cat-strip-title">
-          {language === 'ta' ? 'பாரம்பரிய மூலிகை நலப் பிரிவுகள்' : 'Explore by Wellness Category'}
+          {language === 'ta' ? 'பாரம்பரிய மூலிகை நலப் பிரிவுகள்' : 'Explore By Category'}
         </h2>
       </div>
 

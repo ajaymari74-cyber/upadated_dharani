@@ -184,7 +184,7 @@
 /* Responsive */
 @media (max-width: 768px) {
   .footer-wrapper {
-    padding: 60px 16px 120px 16px; /* Increased bottom padding to prevent FloatingSocials overlap */
+    padding: 60px 16px calc(110px + env(safe-area-inset-bottom, 0px)) 16px; /* room for fixed bottom nav + floating buttons, inside the dark footer */
   }
   
   .footer-editorial-mission {

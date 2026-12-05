@@ -657,6 +657,14 @@ export function CartProvider({ children }) {
       }
     }
 
+    // Only send a variation_id that the live backend returned for this product.
+    // Static fallback IDs (src/data/productVariationsData.js) can be stale and get rejected by the server.
+    const liveVariationIds = (Array.isArray(product.variations) ? product.variations : [])
+      .map(v => String(v.id || v.variation_id));
+    const serverVariationId = (effectiveVariationId && liveVariationIds.includes(String(effectiveVariationId)))
+      ? effectiveVariationId
+      : null;
+
     try {
       const response = await fetch(`${API_BASE_URL}/carts/`, {
         method: 'POST',
@@ -668,7 +676,7 @@ export function CartProvider({ children }) {
           user_id: user.id,
           product_id: product.id,
           quantity: quantity,
-          ...(effectiveVariationId && { variation_id: effectiveVariationId })
+          ...(serverVariationId && { variation_id: serverVariationId })
         })
       });
 
@@ -691,6 +699,11 @@ export function CartProvider({ children }) {
           if (typeof openLoginModal === 'function') openLoginModal();
           return;
         }
+        // Any other rejection: tell the customer and do NOT show "added" or change the cart
+        console.error('Add to cart failed:', response.status, errData);
+        const reason = typeof errData.message === 'string' && errData.message ? errData.message : '';
+        showAppToast(reason ? `Could not add to cart: ${reason}` : 'Could not add to cart. Please try again.');
+        return;
       }
 
       await refreshCart();

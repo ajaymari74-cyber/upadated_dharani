@@ -4,7 +4,7 @@ const STORAGE_KEY = 'dharani_bundle_offers';
 
 /**
  * Default sample bundle configuration (Herbal Hair Care Combo)
- * Uses genuine product IDs from Dharani Herbals database:
+ * Uses genuine product IDs from Dharani Herbbals database:
  * - 1255: Chemparuthi Herbal Shampoo (₹70)
  * - 1238: Hibiscus Herbal Hair Oil (₹115)
  * - 1233: Hibiscus Hair Wash Powder (₹70)

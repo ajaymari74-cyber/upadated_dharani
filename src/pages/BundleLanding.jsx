@@ -86,7 +86,7 @@ export default function BundleLanding() {
   const bundleSeo = useMemo(() => {
     if (!bundle) return null;
     const cleanBundleName = formatProductDisplayName(bundle.name);
-    const title = `${cleanBundleName} - ${formatCurrency(bundle.offerPrice)} Special Combo | Dharani Herbals`;
+    const title = `${cleanBundleName} - ${formatCurrency(bundle.offerPrice)} Special Combo | Dharani Herbbals`;
     const description = `Get the ${cleanBundleName} for ${formatCurrency(bundle.offerPrice)} (Save ${formatCurrency(bundle.savings)}). Includes ${bundle.enrichedItems?.map(i => `${i.quantity}x ${formatProductDisplayName(i.name)}`).join(', ')}. 100% authentic Siddha formulation.`;
     const canonicalUrl = `https://www.dharaniherbbals.in/combo/${bundle.id || bundle.slug}`;
     const primaryImg = bundle.image || (bundle.enrichedItems && bundle.enrichedItems[0]?.image) || 'https://www.dharaniherbbals.in/logo.png';

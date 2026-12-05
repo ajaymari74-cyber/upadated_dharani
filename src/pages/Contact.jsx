@@ -5,6 +5,7 @@ import SeoHead from '../components/SeoHead';
 import { useLanguage } from '../context/LanguageContext';
 import { COMPANY_FACTS } from '../data/companyFacts';
 import './Contact.css';
+import { capitalizeFirstLetter } from '../utils/inputHelpers';
 
 export default function Contact() {
   const { t, language } = useLanguage();
@@ -41,12 +42,12 @@ export default function Contact() {
   return (
     <div className="contact-page">
       <SeoHead
-        title="Contact Us | Customer Support & Store Location | Dharani Herbals"
-        description="Get in touch with Dharani Herbals for inquiries, customer support, orders, and botanical wellness guidance. Reach us via WhatsApp (+91 97881 22001) or email."
+        title="Contact Us | Customer Support & Store Location | Dharani Herbbals"
+        description="Get in touch with Dharani Herbbals for inquiries, customer support, orders, and botanical wellness guidance. Reach us via WhatsApp (+91 97881 22001) or email."
         canonicalUrl="https://www.dharaniherbbals.in/contact"
         openGraph={{
-          title: "Contact Us | Customer Support & Store Location | Dharani Herbals",
-          description: "Get in touch with Dharani Herbals for inquiries, customer support, orders, and botanical wellness guidance. Reach us via WhatsApp (+91 97881 22001) or email.",
+          title: "Contact Us | Customer Support & Store Location | Dharani Herbbals",
+          description: "Get in touch with Dharani Herbbals for inquiries, customer support, orders, and botanical wellness guidance. Reach us via WhatsApp (+91 97881 22001) or email.",
           url: "https://www.dharaniherbbals.in/contact",
           image: "https://www.dharaniherbbals.in/logo.png",
           type: "website"
@@ -137,7 +138,7 @@ export default function Contact() {
                 <div className="form-row">
                   <div className="form-group">
                     <label>{t('contactFullName')}</label>
-                    <input type="text" name="fullName" placeholder={t('contactFullName')} autoComplete="name" required />
+                    <input type="text" name="fullName" placeholder={t('contactFullName')} autoComplete="name" required onChange={(e) => { const v = capitalizeFirstLetter(e.target.value); if (v !== e.target.value) e.target.value = v; }} />
                   </div>
                   <div className="form-group">
                     <label>{t('contactPhoneLabel')}</label>

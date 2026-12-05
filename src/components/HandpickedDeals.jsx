@@ -134,7 +134,7 @@ export default function HandpickedDeals() {
 
         return {
           id: item.id,
-          brand: item.brand || 'Dharani Herbals',
+          brand: item.brand || 'Dharani Herbbals',
           brand_id: item.brand_id || null,
           name: displayName,
           raw_name: item.name,

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { API_BASE_URL, NGROK_DOMAIN, resolveMediaUrl } from '../services/api';
 import { formatProductPackSize, formatVariationLabel, formatProductDisplayName, formatCurrency, consolidateProducts, getProductFallbackImage } from '../utils/productFormatters';
 import { getProductVariations, getDefaultVariation } from '../data/productVariationsData';
@@ -65,8 +65,44 @@ export function ProductsProvider({ children }) {
     };
   };
 
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // ---- Instant first paint: show the last good product list immediately, then refresh from the CRM ----
+  const PRODUCTS_CACHE_KEY = 'dharani_products_swr_v1';
+  const PRODUCTS_CACHE_MAX_AGE_MS = 12 * 60 * 60 * 1000; // 12 hours
+
+  const detectStoreMember = () => {
+    try {
+      const storedUser = localStorage.getItem('user');
+      if (!storedUser) return false;
+      const data = JSON.parse(storedUser);
+      const roles = [data.user?.role, data.role, data.user?.user_type, data.user_type]
+        .map((v) => String(v || '').toLowerCase());
+      return Boolean(
+        data.is_store_login || data.is_store_member || data.user?.is_store_member || data.is_store ||
+        roles.some((r) => ['staff', 'store', 'store_member'].includes(r))
+      );
+    } catch (e) {
+      return false;
+    }
+  };
+
+  const readProductsCache = () => {
+    try {
+      const raw = localStorage.getItem(PRODUCTS_CACHE_KEY);
+      if (!raw) return null;
+      const cached = JSON.parse(raw);
+      if (!cached || !Array.isArray(cached.products) || cached.products.length === 0) return null;
+      if (Date.now() - (cached.savedAt || 0) > PRODUCTS_CACHE_MAX_AGE_MS) return null;
+      if (Boolean(cached.isStoreMember) !== detectStoreMember()) return null;
+      return cached.products;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  const [products, setProducts] = useState(() => readProductsCache() || []);
+  const [loading, setLoading] = useState(() => !readProductsCache());
+  // Signature of the last CRM response: when nothing changed we skip the heavy re-processing + re-render
+  const lastSignatureRef = useRef('');
 
   const refreshProducts = useCallback(() => {
     let apiUrl = `${API_BASE_URL}/products/`;
@@ -102,6 +138,7 @@ export function ProductsProvider({ children }) {
     // Kick off both fetches in parallel — products and product-images are independent
     const productsPromise = fetch(apiUrl, {
       signal: controller.signal,
+      cache: 'no-store',
       headers: {
         'ngrok-skip-browser-warning': 'true',
         'Cache-Control': 'no-cache',
@@ -121,15 +158,17 @@ export function ProductsProvider({ children }) {
       .then(res => {
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-        return res.json();
+        return res.text();
       })
-      .then(async data => {
+      .then(async productsText => {
         // Await the already-in-flight product-images request (no extra round-trip)
         let extraImagesMap = {};
+        let imagesText = '';
         try {
           const piRes = await productImagesPromise;
           if (piRes && piRes.ok) {
-            const piData = await piRes.json();
+            imagesText = await piRes.text();
+            const piData = JSON.parse(imagesText);
             const piList = Array.isArray(piData) ? piData : (piData.data || piData.results || []);
             piList.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
             piList.forEach(pi => {
@@ -145,6 +184,17 @@ export function ProductsProvider({ children }) {
         } catch (e) {
           console.warn('Failed to fetch product-images for website', e);
         }
+        // Nothing changed in the CRM since the last check -> skip re-formatting and re-rendering the whole shop
+        const signature = `${isStoreMember ? 's' : 'c'}|${productsText.length}|${productsText.slice(0, 64)}|${productsText.slice(-64)}|${imagesText.length}|${imagesText.slice(-64)}`;
+        let fullHash = 0;
+        for (let i = 0; i < productsText.length; i += 7) fullHash = (fullHash * 31 + productsText.charCodeAt(i)) | 0;
+        for (let i = 0; i < imagesText.length; i += 7) fullHash = (fullHash * 31 + imagesText.charCodeAt(i)) | 0;
+        const finalSignature = `${signature}|${fullHash}`;
+        if (finalSignature === lastSignatureRef.current) return;
+        lastSignatureRef.current = finalSignature;
+
+        const data = JSON.parse(productsText);
+
         // Extract base URL from apiUrl to prepend to images if needed
         let baseUrl = '';
         try {
@@ -175,6 +225,19 @@ export function ProductsProvider({ children }) {
             originalPrice = parseFloat(p.mrp) || parseFloat(p.price) || 0;
           }
 
+          // CRM offers: accept the other price/discount fields the CRM may send,
+          // otherwise "20% off" typed in the CRM never reached the website.
+          const offerPrice = [p.offer_price, p.discounted_price, p.sale_price, p.discount_price]
+            .map((n) => parseFloat(n))
+            .find((n) => !isNaN(n) && n > 0);
+          if (offerPrice && offerPrice < activePrice) activePrice = offerPrice;
+          const crmPct = [p.discount_percentage, p.discount_percent, p.offer_percentage, p.discount]
+            .map((n) => parseFloat(n))
+            .find((n) => !isNaN(n) && n > 0 && n < 90);
+          if (crmPct && originalPrice > 0 && activePrice >= originalPrice) {
+            activePrice = Math.round(originalPrice * (1 - crmPct / 100) * 100) / 100;
+          }
+
           let discount = '';
           if (originalPrice > activePrice) {
             discount = `${Math.round(((originalPrice - activePrice) / originalPrice) * 100)}% OFF`;
@@ -195,9 +258,20 @@ export function ProductsProvider({ children }) {
             displayUnit = 'GM';
           }
 
-          const variations = (Array.isArray(p.variations) && p.variations.length > 0)
+          const apiHasVariations = Array.isArray(p.variations) && p.variations.length > 0;
+          const staticVariations = apiHasVariations ? [] : getProductVariations(p.id);
+          // The built-in variation list has FIXED old prices. For single-pack products always
+          // use the live CRM price so price/offer changes show up immediately.
+          const variations = apiHasVariations
             ? p.variations
-            : getProductVariations(p.id);
+            : staticVariations.length === 1
+              ? staticVariations.map((v) => ({
+                  ...v,
+                  price: String(activePrice),
+                  customer_price: String(activePrice),
+                  mrp: String(originalPrice > activePrice ? originalPrice : activePrice)
+                }))
+              : staticVariations;
           const defaultVar = getDefaultVariation({ ...p, price: activePrice }, variations);
           const normalizedPackSize = defaultVar
             ? formatVariationLabel(defaultVar, p)
@@ -225,6 +299,7 @@ export function ProductsProvider({ children }) {
               : 'Nourishing & Natural',
             price: formatCurrency(activePrice),
             originalPrice: originalPrice > activePrice ? formatCurrency(originalPrice) : '',
+            mrp: originalPrice > activePrice ? String(originalPrice) : '',
             discount: discount,
             rating: (() => {
                 const n = p.name ? p.name.toLowerCase().trim() : '';
@@ -284,7 +359,7 @@ export function ProductsProvider({ children }) {
             })(),
             badge: p.is_new ? 'NEW' : '',
             badgeColor: p.is_new ? 'green' : '',
-            image: (() => {
+            image: withImageVersion((() => {
               // 1. Highest priority: Direct main product image
               if (p.image && !p.image.includes('Vaishnavi.jpeg') && !p.image.endsWith('/logo.png')) {
                 return resolveMediaUrl(p.image);
@@ -309,8 +384,8 @@ export function ProductsProvider({ children }) {
               }
               // 5. Authentic fallback
               const fallbackImg = getProductFallbackImage(p.name, p.id) || getProductFallbackImage(displayName, p.id);
-              return fallbackImg || 'https://vedanmart.com/images/Food/WILD%20HONEYJAR(NR).jpg';
-            })(),
+              return fallbackImg || '/dharani_logo_leaf.webp';
+            })(), p),
             extra_images: Array.isArray(p.extra_images) ? p.extra_images.map(img => resolveMediaUrl(img)).filter(Boolean) : [],
             category_name: p.category_name,
             description: p.description || enhancedDescription || '',
@@ -348,6 +423,15 @@ export function ProductsProvider({ children }) {
 
         // Set fresh products directly from API
         setProducts(finalProducts);
+
+        // Remember this list so the next visit shows products instantly (refreshed again right after)
+        try {
+          localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify({
+            savedAt: Date.now(),
+            isStoreMember,
+            products: finalProducts
+          }));
+        } catch (e) { /* storage full / private mode - cache is optional */ }
       })
       .catch(err => {
         if (err.name === 'AbortError') return;
@@ -371,12 +455,12 @@ export function ProductsProvider({ children }) {
     // Initial product fetch
     refreshProducts();
 
-    // Automatically check CRM product updates every 15 seconds
+    // Automatically check CRM product updates every 30 seconds (nothing is re-rendered when nothing changed)
     const refreshInterval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && navigator.onLine !== false) {
         refreshProducts();
       }
-    }, 15000);
+    }, 30000);
 
     // Refresh when internet connectivity returns
     const handleOnline = () => {
@@ -442,6 +526,16 @@ export function ProductsProvider({ children }) {
     </ProductsContext.Provider>
   );
 }
+
+// When the CRM changes a product photo but keeps the same file name, browsers keep showing the old
+// picture from cache. Adding the product's "last updated" time to our own /media/ URLs fixes that.
+const withImageVersion = (url, p) => {
+  if (!url || typeof url !== 'string' || !url.startsWith('/media/')) return url;
+  const stamp = p && (p.updated_at || p.modified_at || p.image_updated_at || p.updated || p.modified);
+  const time = stamp ? Date.parse(stamp) : NaN;
+  if (!time || Number.isNaN(time)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}v=${time}`;
+};
 
 export function useProducts() {
   return useContext(ProductsContext);

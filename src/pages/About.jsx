@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Leaf, Shield, Sparkles, Target, Eye, Heart, Award, Users, CheckCircle } from 'lucide-react';
+import { Leaf, Shield, Target, Eye, Heart, Award, Users, CheckCircle } from 'lucide-react';
 import OurJourney from '../components/OurJourney';
 import Footer from '../components/Footer';
 import SeoHead from '../components/SeoHead';
@@ -42,17 +42,17 @@ export default function About() {
   return (
     <div className="about-page">
       <SeoHead
-        title="About Us | Our Siddha Heritage & Mission | Dharani Herbals"
-        description="Learn about Dharani Herbals, our dedication to traditional Siddha and herbal botanical heritage, pure ingredients, and natural wellness."
+        title="About Us | Our Siddha Heritage & Mission | Dharani Herbbals"
+        description="Learn about Dharani Herbbals, our dedication to traditional Siddha and herbal botanical heritage, pure ingredients, and natural wellness."
         canonicalUrl="https://www.dharaniherbbals.in/about"
         openGraph={{
-          title: "About Us | Our Siddha Heritage & Mission | Dharani Herbals",
-          description: "Learn about Dharani Herbals, our dedication to traditional Siddha and herbal botanical heritage, pure ingredients, and natural wellness.",
+          title: "About Us | Our Siddha Heritage & Mission | Dharani Herbbals",
+          description: "Learn about Dharani Herbbals, our dedication to traditional Siddha and herbal botanical heritage, pure ingredients, and natural wellness.",
           url: "https://www.dharaniherbbals.in/about",
           image: "https://www.dharaniherbbals.in/logo.png",
           type: "website"
         }}
-        keywords={['about dharani herbals', 'siddha heritage', 'traditional herbal formulations', 'herbal mission', 'tamil nadu herbal products']}
+        keywords={['about dharani herbbals', 'siddha heritage', 'traditional herbal formulations', 'herbal mission', 'tamil nadu herbal products']}
       />
       {/* Hero Section */}
       <div className="about-hero">
